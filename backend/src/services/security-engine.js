@@ -171,6 +171,15 @@ export function simhashDistance(a, b) {
 }
 
 /**
+ * 파일 이름이 ruleset `archive_extensions`(압축·실행 파일)로 끝나는지 본다. 확장자 목록의 원본은 rules/domains-and-lures.yaml이다.
+ * @param {string} name
+ * @returns {boolean}
+ */
+export function hasArchiveExtension(name) {
+  return typeof name === 'string' && loadNative().hasArchiveExtension(name);
+}
+
+/**
  * Batch campaign cluster evaluation (exact textKey + skeletonKey + fuzzy SimHash + Origin Repo Protection).
  * @param {Array<Record<string, any>>} candidates
  */

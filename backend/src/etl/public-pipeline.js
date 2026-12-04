@@ -29,7 +29,7 @@ function logFailure(log, key, error, token) {
 function scanTarget(item) {
   return {
     github_id: item.id, owner: item.owner?.login ?? item.full_name?.split('/')[0], name: item.name, pushed_at: item.pushed_at ?? null,
-    language: item.language ?? null, forks: item.forks_count ?? null, size: item.size ?? null,
+    language: item.language ?? null, forks: item.forks_count ?? null, size: item.size ?? null, created_at: item.created_at ?? null,
   };
 }
 

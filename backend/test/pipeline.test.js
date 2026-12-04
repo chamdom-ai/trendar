@@ -415,7 +415,8 @@ function trendOnlyRunner({ users, loaders, scanRepos, notifyRising }) {
     decryptToken: (enc) => enc,
     createOctokit: (token) => ({ token }),
     // base 하한은 환경(ETL_MIN_STARS)에 따라 달라 trend 슬라이스만 결과를 돌려준다.
-    extractRepos: async (wq, octokit, opts) => (opts?.createdAfter ? [{ ...rawItem(500, 100), pushed_at: '2026-11-08T08:40:39Z' }, rawItem(501, 100)] : []),
+    extractRepos: async (wq, octokit, opts) => (opts?.createdAfter
+      ? [{ ...rawItem(500, 100), pushed_at: '2026-11-08T08:40:39Z', created_at: '2026-11-07T00:00:00Z' }, rawItem(501, 100)] : []),
     normalizeRepo,
     computeDelta,
     loaders,
@@ -433,8 +434,8 @@ test('README 판정: 저장한 저장소를 사용자 토큰 octokit으로 검�
   assert.equal(scans.length, 1);
   assert.deepEqual(scans[0].octokit, { token: 'enc-tok-21' });
   assert.deepEqual(scans[0].targets, [
-    { github_id: 500, owner: 'o', name: 'r500', pushed_at: '2026-11-08T08:40:39Z', language: 'JS', forks: 1, size: null },
-    { github_id: 501, owner: 'o', name: 'r501', pushed_at: null, language: 'JS', forks: 1, size: null },
+    { github_id: 500, owner: 'o', name: 'r500', pushed_at: '2026-11-08T08:40:39Z', language: 'JS', forks: 1, size: null, created_at: '2026-11-07T00:00:00Z' },
+    { github_id: 501, owner: 'o', name: 'r501', pushed_at: null, language: 'JS', forks: 1, size: null, created_at: null },
   ]);
 });
 

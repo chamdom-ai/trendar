@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  classifyReadme, createReadmeScanner, fetchOwnerCreatedAt, fetchReadme, readmeTraits, NEW_ACCOUNT_DAYS, RULE_VERSION,
+  classifyReadme, createReadmeScanner, fetchOwnerCreatedAt, fetchReadme, fetchReleaseAssetNames, readmeTraits, NEW_ACCOUNT_DAYS, RULE_VERSION,
 } from '../src/services/readme-scan.js';
 
 // 2026-11-09 공개 피드에서 확인한 군집 README의 핵심 구간(research/readmes/TrackerMonarch_rufus.md).
@@ -72,10 +72,13 @@ test('fetchReadme는 getReadme raw만 호출하고 404는 null, 그 밖의 오�
 const PUSHED = '2026-11-08T08:40:39Z';
 const SCANNED = new Date('2026-11-09T06:00:00Z');
 
-function scanner({ existing = [], readmes = {}, owners = {}, analyzeManifestAsync, refreshClusters = async () => 0, minIntervalMs = 100 } = {}) {
+function scanner({
+  existing = [], readmes = {}, owners = {}, releases = {}, analyzeManifestAsync, refreshClusters = async () => 0, minIntervalMs = 100, concurrency = 4,
+} = {}) {
   const saved = [];
   const fetched = [];
   const ownerCalls = [];
+  const releaseCalls = [];
   const warnings = [];
   const model = {
     findVerdicts: async (ids) => new Map(existing.filter((row) => ids.includes(row.github_id)).map((row) => [row.github_id, row])),
@@ -98,11 +101,18 @@ function scanner({ existing = [], readmes = {}, owners = {}, analyzeManifestAsyn
       if (!(value instanceof Date)) throw new Error(`unexpected owner lookup ${login}`);
       return value;
     },
+    fetchReleaseAssetNames: async (octokit, owner, name) => {
+      releaseCalls.push(`${owner}/${name}`);
+      const value = releases[`${owner}/${name}`];
+      if (value instanceof Error) throw value;
+      return value ?? [];
+    },
     log: { warn: (message) => warnings.push(message) },
     now: () => SCANNED,
     minIntervalMs,
+    concurrency,
   });
-  return { instance, saved, fetched, ownerCalls, warnings };
+  return { instance, saved, fetched, ownerCalls, releaseCalls, warnings };
 }
 
 const pagesRepo = { github_id: 41, owner: 'Sample', name: 'project', pushed_at: PUSHED, language: 'HTML' };
@@ -886,6 +896,7 @@ test('소유자 조회도 README 요청과 같은 minIntervalMs 간격으로 시
     model: { findVerdicts: async () => new Map(), upsertVerdict: async () => {}, refreshClusters: async () => 0 },
     fetchReadme: async () => { starts.push(performance.now()); return campaignReadme('a'); },
     fetchOwnerCreatedAt: async () => { starts.push(performance.now()); return NEW_OWNER; },
+    fetchReleaseAssetNames: async () => [],
     log: { warn() {} },
     now: () => SCANNED,
     concurrency: 4,
@@ -897,11 +908,198 @@ test('소유자 조회도 README 요청과 같은 minIntervalMs 간격으로 시
   sorted.slice(1).forEach((start, index) => assert.ok(start - sorted[index] >= 28, `${sorted}`));
 });
 
+// 2026-12-04 공개 피드의 릴리스 미끼 묶음(D-018): README에는 파일 링크가 없고 자기 Releases에만 설치 파일이 있으며 forks를 부풀렸다.
+const RELEASE_ASSETS = ['Kiri-Extended-Setup-x64.exe', 'kiri-extended-portable-win-x64.zip'];
+const sourcelessTarget = (id, owner, name, extra = {}) => ({
+  github_id: id, owner, name, pushed_at: PUSHED, created_at: '2026-12-04T00:15:49Z', language: null, forks: 155, size: 4, ...extra,
+});
+const failure = (status) => Object.assign(new Error('Server Error'), { status });
+
+test('릴리스 미끼: 소스 없는 저장소의 Releases에 압축·실행 파일이 있으면 forks·계정 나이와 무관하게 표시만 하고 생성 시각을 함께 저장한다', async () => {
+  const { instance, saved, ownerCalls, releaseCalls } = scanner({
+    readmes: { 'Fork/kiri': '# Kiri Extended\nCommunity fork with extra features.', 'Fork/rufus': CLUSTER_README },
+    releases: { 'Fork/kiri': RELEASE_ASSETS, 'Fork/rufus': RELEASE_ASSETS },
+    owners: { Fork: OLD_OWNER },
+    minIntervalMs: 0,
+  });
+  const result = await instance.scanRepos({}, [sourcelessTarget(1, 'Fork', 'kiri'), sourcelessTarget(2, 'Fork', 'rufus')]);
+  assert.deepEqual(result, { scanned: 2, malicious: 1, unknown: 0, skipped: 0, cluster_hidden: 0 });
+  assert.deepEqual([releaseCalls.sort(), ownerCalls], [['Fork/kiri', 'Fork/rufus'], ['Fork']]);
+  assert.deepEqual(saved.map((row) => [row.github_id, row.verdict]).sort(), [[1, 'clean'], [2, 'malicious']]);
+  for (const row of saved) {
+    assert.deepEqual([row.release_lure, row.sourceless], [true, true]);
+    assert.equal(row.owner_created_at.toISOString(), OLD_OWNER.toISOString());
+    assert.equal(row.repo_created_at.toISOString(), '2026-12-04T00:15:49.000Z');
+    assert.equal(row.repo_pushed_at.toISOString(), '2026-11-08T08:40:39.000Z');
+  }
+});
+
+test('릴리스 미끼 범위: 100KB 이하면 language와 무관하게 Releases를 조회하고, 크기가 크거나 모르면 조회하지 않으며, 첨부가 압축·실행 파일이 아니면 소유자를 조회하지 않는다', async () => {
+  // 첨부가 압축·실행 파일이 아닌 저장소는 소유자를 따로 둬서, 불필요한 소유자 조회가 생기면 드러나게 한다.
+  const { instance, saved, ownerCalls, releaseCalls } = scanner({
+    readmes: Object.fromEntries(['o/a', 'o/b', 'o/c', 'p/d', 'p/e', 'p/f'].map((full) => [full, '# tool'])),
+    releases: {
+      'o/a': RELEASE_ASSETS, 'o/b': RELEASE_ASSETS, 'o/c': RELEASE_ASSETS, 'p/e': ['SHA256SUMS.txt', 'tool.exe.sig', 'notes.md'], 'p/f': ['notes.md'],
+    },
+    owners: { o: OLD_OWNER, p: OLD_OWNER },
+    minIntervalMs: 0,
+  });
+  await instance.scanRepos({}, [
+    sourcelessTarget(1, 'o', 'a', { language: 'C++', size: 36 }),
+    sourcelessTarget(2, 'o', 'b', { size: 101 }),
+    sourcelessTarget(3, 'o', 'c', { size: null }),
+    sourcelessTarget(4, 'p', 'd'),
+    sourcelessTarget(5, 'p', 'e', { created_at: null }),
+    sourcelessTarget(6, 'p', 'f', { language: 'Go' }),
+  ]);
+  assert.deepEqual(releaseCalls.sort(), ['o/a', 'p/d', 'p/e', 'p/f']);
+  assert.deepEqual(ownerCalls, ['o']);
+  const row = (id) => saved.find((r) => r.github_id === id);
+  // language가 있는 100KB 이하 릴리스 미끼: 표시는 하되 소스 없음이 아니다(K1에만 참여, 보류·K2 대상 아님).
+  assert.deepEqual([row(1).verdict, row(1).release_lure, row(1).sourceless, row(1).owner_created_at.toISOString()], ['clean', true, false, OLD_OWNER.toISOString()]);
+  assert.deepEqual([2, 3, 4, 5, 6].map((id) => [row(id).verdict, row(id).release_lure, row(id).owner_created_at]), Array(5).fill(['clean', false, null]));
+  assert.deepEqual([2, 3, 4, 5, 6].map((id) => row(id).sourceless), [false, false, true, true, false]);
+  assert.equal(row(4).repo_created_at.toISOString(), '2026-12-04T00:15:49.000Z');
+  assert.equal(row(5).repo_created_at, null);
+});
+
+test('릴리스 미끼 조회 실패(clean): Releases·소유자 어느 쪽이든 새 저장소는 unknown, 기존 판정은 유지한다', async () => {
+  const { instance, saved, warnings } = scanner({
+    existing: [{ github_id: 2, verdict: 'clean', rule_version: RULE_VERSION - 1, repo_pushed_at: new Date(PUSHED) }],
+    readmes: { 'o/a': '# a', 'o/b': '# b', 'gone/c': '# c' },
+    releases: { 'o/a': failure(500), 'o/b': failure(502), 'gone/c': RELEASE_ASSETS },
+    owners: { gone: failure(404) },
+    minIntervalMs: 0,
+  });
+  const result = await instance.scanRepos({}, [sourcelessTarget(1, 'o', 'a'), sourcelessTarget(2, 'o', 'b'), sourcelessTarget(3, 'gone', 'c')]);
+  assert.deepEqual(result, { scanned: 0, malicious: 0, unknown: 2, skipped: 0, cluster_hidden: 0 });
+  assert.deepEqual(saved.map((row) => [row.github_id, row.verdict]).sort(), [[1, 'unknown'], [3, 'unknown']]);
+  assert.deepEqual(warnings.sort(), [
+    '[readme-scan] github_id=1 status=500', '[readme-scan] github_id=2 status=502', '[readme-scan] github_id=3 status=404',
+  ]);
+});
+
+test('릴리스 미끼 조회가 2차 한도에 걸리면(clean) 그 저장소는 unknown, 아직 요청하지 않은 저장소는 다음 수집으로 넘긴다', async () => {
+  const limited = Object.assign(new Error('You have exceeded a secondary rate limit'), { status: 429, response: { headers: {} } });
+  const { instance, saved, fetched, releaseCalls } = scanner({
+    readmes: { 'o/a': '# a', 'o/b': '# b', 'o/c': '# c' },
+    releases: { 'o/a': limited },
+    minIntervalMs: 0,
+    concurrency: 1,
+  });
+  const result = await instance.scanRepos({}, [sourcelessTarget(1, 'o', 'a'), sourcelessTarget(2, 'o', 'b'), sourcelessTarget(3, 'o', 'c')]);
+  assert.deepEqual(result, { scanned: 0, malicious: 0, unknown: 1, skipped: 2, cluster_hidden: 0 });
+  assert.deepEqual(saved.map((row) => [row.github_id, row.verdict]), [[1, 'unknown']]);
+  assert.deepEqual([fetched, releaseCalls], [['o/a'], ['o/a']]);
+});
+
+test('릴리스 미끼 조회 실패(malicious): 확정 판정은 조회 오류·한도와 무관하게 저장하고, 릴리스 미끼 없이 push 시각을 비워 다음 수집에서 다시 검사한다', async () => {
+  const limited = Object.assign(new Error('You have exceeded a secondary rate limit'), { status: 429, response: { headers: {} } });
+  const { instance, saved, releaseCalls, warnings } = scanner({
+    existing: [{ github_id: 1, verdict: 'clean', rule_version: RULE_VERSION - 1, repo_pushed_at: new Date(PUSHED) }],
+    readmes: { 'bad/a': CLUSTER_README, 'bad/b': CLUSTER_README, 'bad/c': CLUSTER_README, 'ok/d': '# d' },
+    releases: { 'bad/a': failure(500), 'bad/b': RELEASE_ASSETS, 'bad/c': limited },
+    owners: { bad: failure(503) },
+    minIntervalMs: 0,
+    concurrency: 1,
+  });
+  const result = await instance.scanRepos({}, [
+    sourcelessTarget(1, 'bad', 'a'), sourcelessTarget(2, 'bad', 'b'), sourcelessTarget(3, 'bad', 'c'), sourcelessTarget(4, 'ok', 'd'),
+  ]);
+  assert.deepEqual(result, { scanned: 3, malicious: 3, unknown: 0, skipped: 1, cluster_hidden: 0 });
+  assert.deepEqual(
+    saved.map((row) => [row.github_id, row.verdict, row.release_lure, row.owner_created_at, row.repo_pushed_at]),
+    [1, 2, 3].map((id) => [id, 'malicious', false, null, null]),
+  );
+  assert.deepEqual(releaseCalls, ['bad/a', 'bad/b', 'bad/c']);
+  assert.deepEqual(warnings.slice(0, 2), ['[readme-scan] github_id=1 status=500', '[readme-scan] github_id=2 status=503']);
+  assert.match(warnings[2], /rate limited status=429/);
+  assert.equal(warnings.length, 3);
+});
+
+test('릴리스 미끼 조회 실패 뒤 재검사: 검색 응답에 push 시각이 없어도 다음 수집에서 다시 조회해 릴리스 미끼를 채운다', async () => {
+  const target = sourcelessTarget(1, 'bad', 'a', { pushed_at: null });
+  const first = scanner({ readmes: { 'bad/a': CLUSTER_README }, releases: { 'bad/a': failure(503) }, minIntervalMs: 0 });
+  await first.instance.scanRepos({}, [target]);
+  assert.deepEqual(first.saved.map((row) => [row.verdict, row.release_lure, row.repo_pushed_at]), [['malicious', false, null]]);
+
+  const second = scanner({
+    existing: first.saved, readmes: { 'bad/a': CLUSTER_README }, releases: { 'bad/a': RELEASE_ASSETS }, owners: { bad: OLD_OWNER }, minIntervalMs: 0,
+  });
+  const result = await second.instance.scanRepos({}, [target]);
+  assert.deepEqual(result, { scanned: 1, malicious: 1, unknown: 0, skipped: 0, cluster_hidden: 0 });
+  assert.deepEqual(second.saved.map((row) => [row.verdict, row.release_lure]), [['malicious', true]]);
+});
+
+test('fetchReleaseAssetNames는 listReleases 최근 3개의 첨부 이름만 돌려주고 404는 빈 목록, 그 밖의 오류와 시간 초과는 던진다', async () => {
+  const calls = [];
+  const octokit = (respond) => ({ rest: { repos: { listReleases: async (params) => { calls.push(params); return respond(); } } } });
+  const data = [{ assets: [{ name: 'a.exe' }, { name: 'a.zip' }] }, { assets: [] }, { assets: [{ name: 'notes.txt' }] }];
+  assert.deepEqual(await fetchReleaseAssetNames(octokit(() => ({ data })), 'o', 'r'), ['a.exe', 'a.zip', 'notes.txt']);
+  assert.deepEqual(calls, [{ owner: 'o', repo: 'r', per_page: 3 }]);
+  assert.deepEqual(await fetchReleaseAssetNames(octokit(() => { throw failure(404); }), 'o', 'r'), []);
+  await assert.rejects(fetchReleaseAssetNames(octokit(() => { throw failure(500); }), 'o', 'r'), { status: 500 });
+  // 시간 초과 타이머는 unref라, 응답이 늦는 요청을 살아 있는 타이머로 흉내 내야 이벤트 루프가 먼저 끝나지 않는다.
+  const late = () => new Promise((resolve) => { setTimeout(resolve, 300, { data: [] }); });
+  await assert.rejects(fetchReleaseAssetNames(octokit(late), 'o', 'r', { timeoutMs: 30 }), { code: 'RELEASES_FETCH_TIMEOUT' });
+});
+
+test('Releases·소유자 조회도 README 요청과 같은 minIntervalMs 간격으로 시작한다', async () => {
+  const starts = [];
+  const mark = (value) => async () => { starts.push(performance.now()); return value; };
+  const instance = createReadmeScanner({
+    model: { findVerdicts: async () => new Map(), upsertVerdict: async () => {}, refreshClusters: async () => 0 },
+    fetchReadme: mark('# tool'),
+    fetchReleaseAssetNames: mark(RELEASE_ASSETS),
+    fetchOwnerCreatedAt: mark(OLD_OWNER),
+    log: { warn() {} },
+    now: () => SCANNED,
+    concurrency: 4,
+    minIntervalMs: 30,
+  });
+  await instance.scanRepos({}, [1, 2].map((id) => sourcelessTarget(id, `o${id}`, `r${id}`)));
+  assert.equal(starts.length, 6);
+  const sorted = [...starts].sort((a, b) => a - b);
+  sorted.slice(1).forEach((start, index) => assert.ok(start - sorted[index] >= 28, `${sorted}`));
+});
+
+test('같은 소유자의 저장소를 동시에 검사해도 소유자 조회는 진행 중인 요청을 함께 쓰고, 실패한 조회는 같은 수집 안에서도 다시 시도한다', async () => {
+  let ownerCalls = 0;
+  const saved = [];
+  const instance = createReadmeScanner({
+    model: { findVerdicts: async () => new Map(), upsertVerdict: async (row) => { saved.push(row); }, refreshClusters: async () => 0 },
+    fetchReadme: async () => '# tool',
+    fetchReleaseAssetNames: async () => RELEASE_ASSETS,
+    fetchOwnerCreatedAt: async () => {
+      const call = ++ownerCalls;
+      await new Promise((resolve) => { setTimeout(resolve, 100); });
+      if (call === 1) throw failure(503);
+      return OLD_OWNER;
+    },
+    log: { warn() {} },
+    now: () => SCANNED,
+    concurrency: 2,
+    minIntervalMs: 0,
+  });
+  // 동시 2개씩: 앞의 두 저장소가 첫 조회(503)를, 뒤의 두 저장소가 두 번째 조회(성공)를 함께 쓴다.
+  const result = await instance.scanRepos({}, [1, 2, 3, 4].map((id) => sourcelessTarget(id, id % 2 ? 'Alice' : 'ALICE', `r${id}`)));
+  assert.equal(ownerCalls, 2);
+  assert.deepEqual(result, { scanned: 2, malicious: 0, unknown: 2, skipped: 0, cluster_hidden: 0 });
+  assert.deepEqual(
+    saved.sort((a, b) => a.github_id - b.github_id)
+      .map((row) => [row.github_id, row.verdict, row.release_lure ?? null, row.owner_created_at?.toISOString() ?? null]),
+    [[1, 'unknown', null, null], [2, 'unknown', null, null], [3, 'clean', true, OLD_OWNER.toISOString()], [4, 'clean', true, OLD_OWNER.toISOString()]],
+  );
+});
+
 test('군집 재계산: 판정 뒤 1번 부르고 결과를 돌려주며, 모두 건너뛰어도 부르고, 대상이 없으면 부르지 않는다', async () => {
   let calls = 0;
-  const refreshClusters = async () => { calls++; return 7; };
+  const times = [];
+  const refreshClusters = async (now) => { calls++; times.push(now); return 7; };
   const first = scanner({ readmes: { 'o/a': '# a' }, refreshClusters, minIntervalMs: 0 });
   assert.equal((await first.instance.scanRepos({}, [{ github_id: 1, owner: 'o', name: 'a', pushed_at: PUSHED }])).cluster_hidden, 7);
+  // 보류(계정 90일)는 수집 시각 기준으로 계산하므로 스캐너의 시각을 넘긴다.
+  assert.deepEqual(times.map((time) => time.toISOString()), [SCANNED.toISOString()]);
   const skipped = scanner({
     existing: [{ github_id: 1, verdict: 'clean', rule_version: RULE_VERSION, repo_pushed_at: new Date(PUSHED) }], refreshClusters, minIntervalMs: 0,
   });

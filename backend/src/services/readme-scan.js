@@ -1,12 +1,14 @@
 // @ts-check
 // I/O 및 오케스트레이션 어댑터 — 순수 정적 분석·룰 평가·지문 추출은 Rust NAPI-RS 엔진(security-engine.js)에 위임한다.
-// README와 저장소 안의 Pages 진입 파일은 텍스트로 검사한다. README 링크나 리디렉션 목적지에 접속하지 않는다.
+// README와 저장소 안의 Pages 진입 파일은 텍스트로 검사하고, 검색 응답 메타·소유자 계정 생성일·Releases 첨부 이름을 함께 본다.
+// README 링크나 리디렉션 목적지에 접속하지 않고, 첨부를 내려받거나 실행하지 않는다.
 import {
   analyzeManifest,
   analyzeManifestAsync,
   analyzeReadme,
   analyzeReadmeAsync,
   engineInfo,
+  hasArchiveExtension,
   loadRulesDir,
   readmeTraits as extractTraitsFull,
   simhashDistance,
@@ -21,6 +23,7 @@ const PAGES_LANDING_PATHS = ['index.html', 'docs/index.html'];
 const MAX_EVIDENCE = 500;
 const CODELESS_MAX_SIZE_KB = 100;
 const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
+const RELEASE_LOOKBACK = 3;
 
 export { analyzeManifest, analyzeManifestAsync, analyzeReadme, analyzeReadmeAsync, engineInfo, loadRulesDir, simhashDistance };
 
@@ -38,10 +41,19 @@ function truncateUtf8Bytes(text, maxBytes) {
   return buf.subarray(0, end).toString('utf8');
 }
 
+// 릴리스 미끼 후보(D-019): 100KB 이하. language·forks는 공격자가 바꿀 수 있어 보지 않는다.
+function isSmall(meta) {
+  return Boolean(meta) && typeof meta.size === 'number' && meta.size >= 0 && meta.size <= CODELESS_MAX_SIZE_KB;
+}
+
+// 소스 없음(D-018): 100KB 이하이고 language가 없다. 릴리스 미끼의 K2·보류 대상을 가른다.
+function isSourceless(meta) {
+  return isSmall(meta) && (meta.language == null || meta.language === '');
+}
+
+// 코드 없음(D-010): 소스 없음이면서 forks 0. 미끼 링크 규칙과 일반 명사 보호 해제 문구에 쓴다.
 function isCodeless(meta) {
-  if (!meta || (meta.language != null && meta.language !== '')) return false;
-  if (typeof meta.forks !== 'number' || typeof meta.size !== 'number') return false;
-  return meta.forks === 0 && meta.size >= 0 && meta.size <= CODELESS_MAX_SIZE_KB;
+  return isSourceless(meta) && meta.forks === 0;
 }
 
 /**
@@ -134,7 +146,22 @@ async function fetchPagesLanding(octokit, owner, repo, path) {
   throw Object.assign(new Error('Incomplete Pages file'), { code: 'PAGES_CONTENT_UNAVAILABLE' });
 }
 
-// 미끼 링크 규칙(D-015)에서만 부른다. 생성일을 읽을 수 없으면 조회 실패로 다룬다.
+// 릴리스 미끼(D-018) 판정용. Releases 최근 3개의 첨부 이름만 읽는다. Releases가 없으면(404) 첨부 없음이다.
+export async function fetchReleaseAssetNames(octokit, owner, name, { timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS } = {}) {
+  try {
+    const { data } = await withTimeout(
+      octokit.rest.repos.listReleases({ owner, repo: name, per_page: RELEASE_LOOKBACK }),
+      timeoutMs,
+      'RELEASES_FETCH_TIMEOUT',
+    );
+    return data.flatMap((release) => release.assets.map((asset) => asset.name));
+  } catch (error) {
+    if (/** @type {any} */ (error)?.status === 404) return [];
+    throw error;
+  }
+}
+
+// 미끼 링크 규칙(D-015)과 릴리스 미끼(D-018)에서만 부른다. 생성일을 읽을 수 없으면 조회 실패로 다룬다.
 export async function fetchOwnerCreatedAt(octokit, login, { timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS } = {}) {
   const { data } = await withTimeout(
     octokit.rest.users.getByUsername({ username: login }),
@@ -158,6 +185,8 @@ function needsScan(previous, pushedAt) {
   if (!previous) return true;
   if (previous.verdict === 'unknown') return true;
   if (Number(previous.rule_version) !== RULE_VERSION) return true;
+  // push 시각을 비워 저장한 판정은 조회가 끝나지 않은 것이라, 검색 응답에 push 시각이 없어도 다시 검사한다.
+  if (previous.repo_pushed_at == null) return true;
   return timeOf(previous.repo_pushed_at) !== timeOf(pushedAt);
 }
 
@@ -175,6 +204,7 @@ function isRateLimited(error) {
  *   model: any,
  *   fetchReadme?: typeof fetchReadme,
  *   fetchOwnerCreatedAt?: typeof fetchOwnerCreatedAt,
+ *   fetchReleaseAssetNames?: typeof fetchReleaseAssetNames,
  *   analyzeReadmeAsync?: typeof analyzeReadmeAsync,
  *   analyzeManifestAsync?: typeof analyzeManifestAsync,
  *   log?: Pick<Console, 'warn'>,
@@ -190,6 +220,7 @@ function isRateLimited(error) {
  */
 export function createReadmeScanner({
   model, fetchReadme: fetch = fetchReadme, fetchOwnerCreatedAt: fetchOwner = fetchOwnerCreatedAt,
+  fetchReleaseAssetNames: fetchAssets = fetchReleaseAssetNames,
   analyzeReadmeAsync: analyze = analyzeReadmeAsync, analyzeManifestAsync: analyzeLanding = analyzeManifestAsync, log = console,
   now = () => new Date(), concurrency = 4, minIntervalMs = 100, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   clock = Date.now, enableMultilingual = true, enableManifest = false, fetchManifest = null,
@@ -221,13 +252,17 @@ export function createReadmeScanner({
       else result.skipped++;
     }
 
-    async function recordFailure(id, error) {
+    function noteFailure(id, error) {
       if (isRateLimited(error)) {
         if (!halted) log.warn(`[readme-scan] rate limited status=${error.status} — 남은 검사는 다음 수집에서 재시도`);
         halted = true;
       } else {
         log.warn(`[readme-scan] github_id=${id} status=${error?.status ?? error?.code ?? 'error'}`);
       }
+    }
+
+    async function recordFailure(id, error) {
+      noteFailure(id, error);
       if (!existing.has(id)) {
         await model.upsertVerdict({
           github_id: id, verdict: 'unknown', rule_version: RULE_VERSION, evidence: null, repo_pushed_at: null, scanned_at: new Date(now()),
@@ -245,6 +280,59 @@ export function createReadmeScanner({
       });
       result.scanned++;
       result.malicious++;
+    }
+
+    // 소유자 계정 생성 시각. 같은 소유자는 실행당 한 번만 조회하도록 진행 중인 요청까지 함께 쓴다.
+    // 한도 중단으로 조회하지 못하면 null, 조회 실패는 던지며 둘 다 캐시에 남기지 않는다.
+    function ownerCreated(repo) {
+      const ownerKey = typeof repo.owner === 'string' ? repo.owner.toLowerCase() : '';
+      const cached = ownerKey ? ownerCreatedCache.get(ownerKey) : null;
+      if (cached) return cached;
+      const lookup = (async () => {
+        if (!halted) await pace();
+        if (halted) return null;
+        return fetchOwner(octokit, repo.owner);
+      })();
+      if (!ownerKey) return lookup;
+      const shared = lookup.then(
+        (createdAt) => {
+          if (!createdAt) ownerCreatedCache.delete(ownerKey);
+          return createdAt;
+        },
+        (error) => {
+          ownerCreatedCache.delete(ownerKey);
+          throw error;
+        },
+      );
+      ownerCreatedCache.set(ownerKey, shared);
+      return shared;
+    }
+
+    // 릴리스 미끼 사실(D-018·D-019): 100KB 이하 저장소가 자기 Releases에 압축·실행 파일을 올렸는지와, 묶음·보류 판정에 쓸 소유자 계정 생성 시각.
+    // 조회하지 못하면 확정 malicious는 판정을 지키고 다음 수집에서 다시 검사하게 하며(incomplete), clean은 D-008대로 두고 null을 돌려준다.
+    async function releaseFacts(id, repo, verdict) {
+      const none = { lure: false, ownerCreatedAt: null, incomplete: false };
+      if (!isSmall(repo)) return none;
+      const missed = async (error) => {
+        if (verdict === 'malicious') {
+          if (error) noteFailure(id, error);
+          return { ...none, incomplete: true };
+        }
+        if (error) await recordFailure(id, error);
+        else result.skipped++;
+        return null;
+      };
+      if (!halted) await pace();
+      if (halted) return missed(null);
+      let ownerCreatedAt;
+      try {
+        const names = await fetchAssets(octokit, repo.owner, repo.name);
+        if (!names.some(hasArchiveExtension)) return none;
+        ownerCreatedAt = await ownerCreated(repo);
+      } catch (error) {
+        return missed(error);
+      }
+      return ownerCreatedAt ? { lure: true, ownerCreatedAt, incomplete: false } : missed(null);
     }
 
     async function scanOne([id, repo]) {
@@ -278,21 +366,16 @@ export function createReadmeScanner({
 
       // 미끼 링크 규칙(D-014·D-015): 압축·실행 파일 파일호스팅 링크 + 코드 없음 + 신생 소유자 계정.
       if (verdict === 'clean' && traits.archiveFilehostUrl && isCodeless(repo)) {
-        const ownerKey = typeof repo.owner === 'string' ? repo.owner.toLowerCase() : '';
-        let createdAt = ownerKey ? ownerCreatedCache.get(ownerKey) : null;
+        let createdAt;
+        try {
+          createdAt = await ownerCreated(repo);
+        } catch (error) {
+          await recordFailure(id, error);
+          return;
+        }
         if (!createdAt) {
-          if (!halted) await pace();
-          if (halted) {
-            result.skipped++;
-            return;
-          }
-          try {
-            createdAt = await fetchOwner(octokit, repo.owner);
-            if (ownerKey) ownerCreatedCache.set(ownerKey, createdAt);
-          } catch (error) {
-            await recordFailure(id, error);
-            return;
-          }
+          result.skipped++;
+          return;
         }
         if (new Date(now()).getTime() - createdAt.getTime() <= NEW_ACCOUNT_DAYS * 86_400_000) {
           verdict = 'malicious';
@@ -348,11 +431,17 @@ export function createReadmeScanner({
         }
       }
 
+      const facts = await releaseFacts(id, repo, verdict);
+      if (!facts) return;
+      const repoCreatedAt = timeOf(repo.created_at);
+
       await model.upsertVerdict({
         github_id: id, verdict, rule_version: RULE_VERSION, evidence,
-        repo_pushed_at: repo.pushed_at ? new Date(repo.pushed_at) : null, scanned_at: new Date(now()),
+        repo_pushed_at: repo.pushed_at && !facts.incomplete ? new Date(repo.pushed_at) : null, scanned_at: new Date(now()),
         owner_login: typeof repo.owner === 'string' ? repo.owner.toLowerCase() : null,
         text_key: traits.textKey, skeleton_key: traits.skeletonKey, lure: traits.lure,
+        release_lure: facts.lure, sourceless: isSourceless(repo), owner_created_at: facts.ownerCreatedAt,
+        repo_created_at: repoCreatedAt === null ? null : new Date(repoCreatedAt),
       });
       result.scanned++;
       if (verdict === 'malicious') result.malicious++;
@@ -374,7 +463,7 @@ export function createReadmeScanner({
     await Promise.all(workers);
 
     try {
-      result.cluster_hidden = await model.refreshClusters();
+      result.cluster_hidden = await model.refreshClusters(new Date(now()));
     } catch (error) {
       const err = /** @type {any} */ (error);
       log.warn(`[readme-scan] cluster refresh=${err?.code ?? err?.name ?? 'error'}`);

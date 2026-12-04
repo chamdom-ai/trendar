@@ -220,12 +220,16 @@ Table repo_security_verdicts {
   text_key       char(64) [note: '이름을 지우고 글자·숫자만 남긴 README 본문의 SHA-256(300자 이상일 때)']
   skeleton_key   char(64) [note: '첫 제목을 뺀 Markdown 제목 순서의 SHA-256(8개 이상일 때)']
   lure           tinyint [not null, default: 0, note: '압축·실행 파일 링크·파일호스팅 링크·Releases 파일 안내가 있음']
-  cluster_hidden tinyint [not null, default: 0, note: '같은 키를 미끼 표시와 함께 서로 다른 소유자 3명 이상이 씀 — 수집마다 다시 계산, 급상승 조회에서 제외']
+  cluster_hidden tinyint [not null, default: 0, note: '파생 숨김 표시: 같은 키를 미끼 표시와 함께 서로 다른 소유자 3명 이상이 씀, 릴리스 미끼 묶음, 또는 소스 없는 릴리스 미끼의 소유자 계정이 90일 이내(보류) — 수집마다 다시 계산, 급상승 조회에서 제외']
+  release_lure   tinyint [not null, default: 0, note: '100KB 이하 저장소의 최근 Releases 3개에 압축·실행 파일 첨부가 있음. 1 = 소스 없음(language 없음), 2 = language 있음(계정 생성 묶음에만 참여)']
+  owner_created_at datetime [note: '소유자 계정 생성 시각(릴리스 미끼일 때만). 앞뒤 10분 안에 서로 다른 소유자 3명 이상이면 묶음. release_lure 1이고 90일 이내면 보류']
+  repo_created_at datetime [note: '저장소 생성 시각. 소스 없는 릴리스 미끼(release_lure 1)끼리 앞뒤 10분 안에 서로 다른 소유자 3명 이상이면 묶음']
 
   indexes {
     verdict [name: 'idx_verdict']
     text_key [name: 'idx_text_key']
     skeleton_key [name: 'idx_skeleton_key']
+    release_lure [name: 'idx_release_lure']
   }
 }
 

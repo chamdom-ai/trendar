@@ -197,8 +197,10 @@ CREATE TABLE IF NOT EXISTS public_rank_history (
   CONSTRAINT fk_prh_repo FOREIGN KEY (repo_id) REFERENCES public_repos(id) ON DELETE CASCADE
 );
 
--- README 판정. github_id 기준으로 대시보드·공개 풀이 공유하고, malicious와 배포형 캠페인 군집 표시(cluster_hidden)를 급상승 조회에서 제외한다.
--- owner_login·text_key·skeleton_key·lure는 군집 계산용이고 cluster_hidden은 수집마다 다시 계산하는 파생값이다.
+-- README 판정. github_id 기준으로 대시보드·공개 풀이 공유하고, malicious와 파생 숨김 표시(cluster_hidden)를 급상승 조회에서 제외한다.
+-- owner_login·text_key·skeleton_key·lure는 배포형 캠페인 군집, release_lure·owner_created_at·repo_created_at은 릴리스 미끼 묶음·보류 계산용이다.
+-- release_lure: 0 아님 · 1 소스 없는(language 없음·100KB 이하) 릴리스 미끼 · 2 language가 있는 100KB 이하 릴리스 미끼(계정 생성 묶음에만 참여).
+-- cluster_hidden은 수집마다 다시 계산하는 파생값이다(군집, 릴리스 미끼 묶음, 소스 없는 릴리스 미끼의 소유자 계정 90일 이내 보류).
 CREATE TABLE IF NOT EXISTS repo_security_verdicts (
   github_id BIGINT NOT NULL PRIMARY KEY,
   verdict ENUM('malicious','clean','unknown') NOT NULL,
@@ -211,9 +213,13 @@ CREATE TABLE IF NOT EXISTS repo_security_verdicts (
   skeleton_key CHAR(64) NULL,
   lure TINYINT(1) NOT NULL DEFAULT 0,
   cluster_hidden TINYINT(1) NOT NULL DEFAULT 0,
+  release_lure TINYINT(1) NOT NULL DEFAULT 0,
+  owner_created_at DATETIME NULL,
+  repo_created_at DATETIME NULL,
   KEY idx_verdict (verdict),
   KEY idx_text_key (text_key),
-  KEY idx_skeleton_key (skeleton_key)
+  KEY idx_skeleton_key (skeleton_key),
+  KEY idx_release_lure (release_lure)
 );
 
 -- 급상승 알림 웹훅. 수신 URL과 서명 키는 암호화해 저장하고, 발신은 webhook_deliveries(outbox)에서 재시도한다.

@@ -92,6 +92,11 @@ impl SecurityEngine {
     pub fn analyze_manifest(&self, input: &ManifestInput) -> ManifestReport {
         analyze_manifest(input, &self.rules)
     }
+
+    /// 파일 이름의 마지막 확장자가 ruleset `archive_extensions`에 있는지 본다(Releases 첨부 이름 판정, D-018).
+    pub fn has_archive_extension(&self, name: &str) -> bool {
+        fingerprint::has_archive_extension(name, &self.rules)
+    }
 }
 
 #[cfg(test)]
@@ -106,8 +111,19 @@ mod tests {
     fn loads_external_rules_directory() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../rules");
         let eng = SecurityEngine::from_rules_dir(&dir).expect("external rules/ must load");
-        assert_eq!(eng.rule_version(), 5);
+        assert_eq!(eng.rule_version(), 6);
         assert_eq!(eng.ruleset_hash().len(), 16);
+    }
+
+    #[test]
+    fn release_asset_names_use_ruleset_archive_extensions() {
+        let eng = engine();
+        for name in ["Kiri-Extended-Setup-x64.exe", "kiri-extended-portable-win-x64.zip", "App.DMG", "tool.7z"] {
+            assert!(eng.has_archive_extension(name), "{name}");
+        }
+        for name in ["SHA256SUMS.txt", "tool.exe.manifest", "libtela.so", "source.tar.gz", "README", ""] {
+            assert!(!eng.has_archive_extension(name), "{name}");
+        }
     }
 
     #[test]

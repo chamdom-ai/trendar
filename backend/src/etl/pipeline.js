@@ -133,7 +133,7 @@ export function createEtlRunner(deps) {
               seen.add(repo.github_id);
               scanTargets.push({
                 github_id: item.id, owner: repo.owner, name: repo.name, pushed_at: item.pushed_at ?? null,
-                language: item.language ?? null, forks: item.forks_count ?? null, size: item.size ?? null,
+                language: item.language ?? null, forks: item.forks_count ?? null, size: item.size ?? null, created_at: item.created_at ?? null,
               });
               result.repos_upserted++;
               result.snapshots_inserted++;

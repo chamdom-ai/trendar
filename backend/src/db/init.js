@@ -168,11 +168,16 @@ async function migratePublicSchema() {
     skeleton_key CHAR(64) NULL,
     lure TINYINT(1) NOT NULL DEFAULT 0,
     cluster_hidden TINYINT(1) NOT NULL DEFAULT 0,
+    release_lure TINYINT(1) NOT NULL DEFAULT 0,
+    owner_created_at DATETIME NULL,
+    repo_created_at DATETIME NULL,
     KEY idx_verdict (verdict),
     KEY idx_text_key (text_key),
-    KEY idx_skeleton_key (skeleton_key)
+    KEY idx_skeleton_key (skeleton_key),
+    KEY idx_release_lure (release_lure)
   )`);
   await migrateVerdictColumns();
+  await migrateReleaseLureColumns();
 }
 
 // 배포형 캠페인 군집(D-014): 2판까지의 판정 테이블에 군집 계산 컬럼을 더한다. 기존 행은 NULL·0으로 남고 3판 재검사로 채워진다.
@@ -190,6 +195,20 @@ async function migrateVerdictColumns() {
     ADD COLUMN cluster_hidden TINYINT(1) NOT NULL DEFAULT 0,
     ADD KEY idx_text_key (text_key),
     ADD KEY idx_skeleton_key (skeleton_key)`);
+}
+
+// 릴리스 미끼 묶음(D-018): 4판까지의 판정 테이블에 릴리스 미끼 표시와 묶음 계산용 시각을 더한다. 기존 행은 0·NULL로 남고 5판 재검사로 채워진다.
+async function migrateReleaseLureColumns() {
+  const [rows] = await pool.query(
+    `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'repo_security_verdicts' AND COLUMN_NAME = 'release_lure'`
+  );
+  if (rows.length) return;
+  await pool.query(`ALTER TABLE repo_security_verdicts
+    ADD COLUMN release_lure TINYINT(1) NOT NULL DEFAULT 0,
+    ADD COLUMN owner_created_at DATETIME NULL,
+    ADD COLUMN repo_created_at DATETIME NULL,
+    ADD KEY idx_release_lure (release_lure)`);
 }
 
 // 급상승 알림 웹훅: 사용자별 수신 URL, 발신 대기열(outbox), 보냄 기록. 사용자 삭제 시 함께 지워진다.

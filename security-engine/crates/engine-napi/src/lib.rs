@@ -269,6 +269,11 @@ pub fn simhash_distance(a: String, b: String) -> Option<u32> {
 }
 
 #[napi]
+pub fn has_archive_extension(name: String) -> bool {
+    current_engine().has_archive_extension(&name)
+}
+
+#[napi]
 pub fn evaluate_clusters_json(candidates_json: String) -> Result<String> {
     let candidates: Vec<ClusterCandidate> = serde_json::from_str(&candidates_json)
         .map_err(|e| Error::from_reason(format!("invalid candidates JSON: {e}")))?;

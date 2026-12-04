@@ -8,6 +8,7 @@ import {
   analyzeReadme,
   analyzeReadmeAsync,
   engineInfo,
+  hasArchiveExtension,
   isNativeLoaded,
   loadRulesDir,
   readmeTraits,
@@ -24,15 +25,20 @@ test('Rust NAPI-RS 네이티브 엔진이 로드되고 외부 YAML 룰셋 메타
   assert.equal(isNativeLoaded(), true);
   const info = engineInfo();
   assert.equal(info.backend, 'rust-napi');
-  assert.equal(info.ruleVersion, 5);
-  assert.equal(info.rulesetId, 'trendar-default-v5');
+  assert.equal(info.ruleVersion, 6);
+  assert.equal(info.rulesetId, 'trendar-default-v6');
   assert.match(info.rulesetHash, /^[0-9a-f]{16}$/);
 });
 
 test('외부 YAML 룰셋 디렉터리 로드 및 잘못된 경로 에러 격리(Silent Failure 금지)', () => {
   const loaded = loadRulesDir(path.join(ROOT, 'rules'));
-  assert.equal(loaded.ruleVersion, 5);
+  assert.equal(loaded.ruleVersion, 6);
   assert.throws(() => loadRulesDir(path.join(ROOT, 'non-existent-rules-dir')), /failed to load ruleset/);
+});
+
+test('Releases 첨부 이름: 압축·실행 파일 확장자로 끝날 때만 참이고 이중 확장자·문자열 아닌 값은 거짓이다', () => {
+  for (const name of ['Kiri-Extended-Setup-x64.exe', 'orca-community-portable-win-x64.zip', 'App.DMG']) assert.equal(hasArchiveExtension(name), true, name);
+  for (const name of ['SHA256SUMS.txt', 'tool.exe.manifest', 'source.tar.gz', '', null, 7]) assert.equal(hasArchiveExtension(/** @type {any} */ (name)), false, String(name));
 });
 
 test('Golden Suite: 정상·기준선 악성·17개 우회 변형 전수 일치 (FP 0, FN 0)', () => {
