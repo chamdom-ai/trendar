@@ -1,0 +1,30 @@
+{
+  "id": "unlimited-svg",
+  "position": 50,
+  "status": "held",
+  "repo": {
+    "id": 1471167766,
+    "owner": "baidu",
+    "name": "Unlimited-SVG"
+  },
+  "review": {
+    "reviewedAt": "2026-12-05",
+    "commit": "7dca319d1a34bf09476d76dbb88163508fcc9793",
+    "license": "MIT",
+    "security": {
+      "ruleVersion": 6,
+      "verdict": "clean",
+      "releaseLure": false,
+      "checkedAt": "2026-12-04T18:13:27Z"
+    },
+    "candidate": {
+      "report": ".claude/analysis/reels-selection/live/20261201T180000Z/report.json",
+      "decision": "hold"
+    },
+    "reasons": [
+      "실물 소스 미확인",
+      "프로젝트 검증 자료 미확인",
+      "얇은 구현 신호"
+    ]
+  }
+}

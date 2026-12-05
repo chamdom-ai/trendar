@@ -1,0 +1,109 @@
+{
+  "id": "uv",
+  "position": 20,
+  "status": "approved",
+  "repo": {
+    "id": 699532645,
+    "owner": "astral-sh",
+    "name": "uv"
+  },
+  "review": {
+    "reviewedAt": "2026-12-04",
+    "commit": "e3e7c1eacb980339352a5ad69affcd3b6c206c92",
+    "license": "MIT OR Apache-2.0",
+    "licenseBasis": "고정 커밋(0.13.10 태그)에 LICENSE-MIT·LICENSE-APACHE 두 파일. GitHub API는 NOASSERTION으로 표시",
+    "docsHost": "docs.astral.sh",
+    "security": {
+      "ruleVersion": 6,
+      "verdict": "clean",
+      "releaseLure": false,
+      "checkedAt": "2026-12-04T18:13:19Z"
+    },
+    "candidate": {
+      "report": "design/reel-field-test (편집 선정, 수집 후보 보고서 이전)",
+      "decision": "editorial"
+    },
+    "reasons": []
+  },
+  "card": {
+    "name": "uv",
+    "category": "Python 개발 도구",
+    "use": "파이썬 프로젝트에 필요한 패키지 버전을 잠금 파일 하나에 기록해요.",
+    "proofTitle": "로컬에서 만든 잠금 파일",
+    "origin": "uv.lock",
+    "artifact": [
+      {
+        "code": "[[package]]"
+      },
+      {
+        "code": "name = \"swatch\""
+      },
+      {
+        "code": "version = \"0.1.0\""
+      }
+    ],
+    "caption": "예시 프로젝트에서 `uv lock --offline`으로 기록한 결과예요.",
+    "proofUrl": "https://docs.astral.sh/uv/concepts/projects/layout/#the-lockfile",
+    "proofLabel": "공식 문서 보기",
+    "summary": "잠금 파일과 실행 기록",
+    "note": "로컬 실행 · 한국어 자막",
+    "duration": 12
+  },
+  "theme": {
+    "signal": "#b2afff",
+    "signalInk": "#5545ac",
+    "playerBg": "#211e42",
+    "artifactBg": "#262638"
+  },
+  "cues": [
+    [
+      0,
+      4,
+      "인터넷 없이도 두 패키지의\n버전을 기록했어요."
+    ],
+    [
+      4,
+      8,
+      "이름과 버전이\nuv.lock에 함께 남아요."
+    ],
+    [
+      8,
+      12,
+      "설정과 잠금 파일이 맞는지\n한 번 더 확인해요."
+    ]
+  ],
+  "longRead": {
+    "title": "잠금 파일 읽는 법",
+    "blocks": [
+      {
+        "kind": "p",
+        "text": "`pyproject.toml`이 필요한 패키지의 조건을 적는 곳이라면, `uv.lock`은 그 조건을 충족하도록 결정한 버전을 기록하는 곳이에요."
+      },
+      {
+        "kind": "h3",
+        "text": "영상에서 실행한 것"
+      },
+      {
+        "kind": "p",
+        "text": "로컬 예시 프로젝트 `reel-demo`에 로컬 패키지 `swatch`를 추가했어요. 인터넷 없이 `uv lock --offline`을 실행해 두 패키지를 기록하고, `uv lock --check --offline`으로 잠금 파일이 현재 설정과 맞는지 확인했어요."
+      },
+      {
+        "kind": "quote",
+        "text": "화면에 보이는 출력은 이 시안용 프로젝트에서 얻은 결과예요. 속도 비교나 모든 환경에 대한 성능 보장은 아니에요."
+      },
+      {
+        "kind": "h3",
+        "text": "내 프로젝트에서는"
+      },
+      {
+        "kind": "p",
+        "text": "잠금 파일은 저장소에 함께 두고, 가상 환경 폴더는 보통 커밋하지 않아요. 지원 범위와 플랫폼별 의존성 처리 방법은 공식 문서에서 확인할 수 있어요."
+      },
+      {
+        "kind": "link",
+        "text": "uv 잠금 파일 공식 문서 ↗",
+        "href": "https://docs.astral.sh/uv/concepts/projects/layout/#the-lockfile"
+      }
+    ]
+  }
+}

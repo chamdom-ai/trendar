@@ -1,0 +1,136 @@
+{
+  "id": "clara",
+  "position": 10,
+  "status": "approved",
+  "repo": {
+    "id": 1473781940,
+    "owner": "sherwinvishesh",
+    "name": "clara"
+  },
+  "review": {
+    "reviewedAt": "2026-12-04",
+    "commit": "9ed268ce9bc70b87d7ec55d5100e32ef30e47e65",
+    "license": "Apache-2.0",
+    "licenseBasis": "GitHub 라이선스 API, 고정 커밋의 LICENSE",
+    "security": {
+      "ruleVersion": 6,
+      "verdict": "clean",
+      "releaseLure": false,
+      "checkedAt": "2026-12-04T18:13:16Z"
+    },
+    "candidate": {
+      "report": ".claude/analysis/reels-selection/live/20261201T180000Z/report.json",
+      "decision": "eligible"
+    },
+    "reasons": []
+  },
+  "card": {
+    "name": "Clara",
+    "category": "AI 개발 도구",
+    "use": "AI가 바꾼 파일과 검사 결과를 저장소 안에 티켓으로 남겨요.",
+    "proofTitle": "실제 완료 티켓",
+    "origin": "CLA-11.md",
+    "artifact": [
+      {
+        "mark": "minus",
+        "code": "list --all"
+      },
+      {
+        "mark": "plus",
+        "code": "list --archived"
+      }
+    ],
+    "caption": "오류 안내를 바로잡은 검사 파일: `hints.test.ts`",
+    "proofUrl": "https://github.com/sherwinvishesh/clara/blob/9ed268ce9bc70b87d7ec55d5100e32ef30e47e65/.clara/tickets/CLA-11.md",
+    "proofLabel": "원본 티켓 보기",
+    "summary": "실제 티켓과 인계 기록",
+    "note": "실제 티켓 해설 · 한국어 자막",
+    "duration": 30
+  },
+  "theme": {
+    "signal": "#ff9a78",
+    "signalInk": "#a83e29",
+    "playerBg": "#341c22"
+  },
+  "cues": [
+    [
+      0,
+      1.96,
+      "어제 AI가 고친 거,"
+    ],
+    [
+      1.96,
+      4.92,
+      "오늘도 채팅창을 뒤져서 찾으세요?"
+    ],
+    [
+      4.92,
+      9.2,
+      "클라라에선 작업 하나가\n마크다운 티켓 한 장이에요."
+    ],
+    [
+      9.2,
+      12.03,
+      "채팅을 닫아도 저장소에 남죠."
+    ],
+    [
+      12.03,
+      15.25,
+      "이건 클라라 팀이\n실제로 쓴 티켓이에요."
+    ],
+    [
+      15.25,
+      18.42,
+      "오류 안내에 어떤 옵션이\n잘못 적혔는지,"
+    ],
+    [
+      18.42,
+      22,
+      "그걸 어떤 테스트로 찾았는지까지\n적혀 있어요."
+    ],
+    [
+      22,
+      26.15,
+      "다음 작업은 이 기록을 읽고\n이어갈 수 있어요."
+    ],
+    [
+      26.15,
+      30,
+      "설치하기 전에,\n이 티켓부터 열어 보세요."
+    ]
+  ],
+  "longRead": {
+    "title": "티켓 하나에 남는 것",
+    "blocks": [
+      {
+        "kind": "p",
+        "text": "Clara는 작업을 저장소 안의 마크다운 파일로 관리해요. 다음에 같은 작업을 이어갈 때 채팅을 다시 뒤지는 대신, 티켓의 인계 기록을 읽을 수 있어요."
+      },
+      {
+        "kind": "h3",
+        "text": "CLA-11에서는"
+      },
+      {
+        "kind": "p",
+        "text": "명령을 안내하는 문구에 실제로 없는 옵션이 적혀 있었어요. `hints.test.ts`는 안내에 등장하는 명령과 옵션을 대조했고, 그 과정에서 오류를 찾았어요."
+      },
+      {
+        "kind": "quote",
+        "text": "오류 안내 문구에서 `list --all`을 `list --archived`로 고친 기록이에요. 명령 자체의 이름이 바뀐 건 아니에요."
+      },
+      {
+        "kind": "h3",
+        "text": "어디서 확인할까?"
+      },
+      {
+        "kind": "p",
+        "text": "완료 조건과 인계 내용은 같은 티켓의 **Acceptance criteria**와 **Handoff** 항목에 있어요. 영상은 이 기록을 다시 구성한 해설이에요."
+      },
+      {
+        "kind": "link",
+        "text": "실제 티켓 열기 ↗",
+        "href": "https://github.com/sherwinvishesh/clara/blob/9ed268ce9bc70b87d7ec55d5100e32ef30e47e65/.clara/tickets/CLA-11.md"
+      }
+    ]
+  }
+}

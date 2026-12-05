@@ -1,0 +1,113 @@
+{
+  "id": "agy-powertools",
+  "position": 40,
+  "status": "approved",
+  "repo": {
+    "id": 1460598165,
+    "owner": "WhiteBr1ck",
+    "name": "agy-powertools"
+  },
+  "review": {
+    "reviewedAt": "2026-12-05",
+    "commit": "19b9477afec43fd3aa2432f165035537948fcec1",
+    "license": "MIT",
+    "licenseBasis": "GitHub 라이선스 API, 고정 커밋의 LICENSE",
+    "security": {
+      "ruleVersion": 6,
+      "verdict": "clean",
+      "releaseLure": false,
+      "checkedAt": "2026-12-04T18:13:24Z"
+    },
+    "candidate": {
+      "report": ".claude/analysis/reels-selection/live/20261201T180000Z/report.json",
+      "decision": "eligible"
+    },
+    "reasons": []
+  },
+  "card": {
+    "name": "Agy Powertools",
+    "category": "Antigravity 플러그인",
+    "use": "Antigravity 2.0에 붙는 플러그인이에요. 화면 번역과 컨텍스트·사용량 통계를 더해요.",
+    "proofTitle": "실제 한국어 번역 파일",
+    "origin": "lib/locales/ko.mjs",
+    "artifact": [
+      {
+        "code": "\"Input\": \"입력\""
+      },
+      {
+        "code": "\"Cache read\": \"캐시 읽기\""
+      },
+      {
+        "code": "\"Cache hit\": \"캐시 적중\""
+      }
+    ],
+    "caption": "통계 패널 문구를 옮긴 줄이에요. 이번 편은 설치하지 않고 원본 파일만 읽었어요.",
+    "proofUrl": "https://github.com/WhiteBr1ck/agy-powertools/blob/19b9477afec43fd3aa2432f165035537948fcec1/lib/locales/ko.mjs#L400-L412",
+    "proofLabel": "원본 번역 파일 보기",
+    "summary": "번역 파일과 설치 전에 볼 점",
+    "note": "원본 번역 파일 발췌 · 한국어 자막",
+    "duration": 12
+  },
+  "theme": {
+    "signal": "#f2c66d",
+    "signalInk": "#7a5410",
+    "playerBg": "#2b2416",
+    "artifactBg": "#302a1d"
+  },
+  "cues": [
+    [
+      0,
+      4,
+      "Antigravity 통계 화면,\n영어라 손이 안 갔다면?"
+    ],
+    [
+      4,
+      8,
+      "이 플러그인엔 한국어\n번역 파일이 들어 있어요."
+    ],
+    [
+      8,
+      12,
+      "캐시 읽기, 캐시 적중까지\n한국어로 옮겨 뒀어요."
+    ]
+  ],
+  "longRead": {
+    "title": "번역 파일에 적힌 것",
+    "blocks": [
+      {
+        "kind": "p",
+        "text": "Agy Powertools는 Antigravity 2.0에 붙는 확장 플러그인이에요. README에 따르면 13개 언어 화면, 컨텍스트·사용량 통계, 대화 분기 같은 기능을 더해요."
+      },
+      {
+        "kind": "h3",
+        "text": "영상에 나온 줄"
+      },
+      {
+        "kind": "p",
+        "text": "`lib/locales/ko.mjs`는 영어 문구와 한국어 문구를 짝지어 둔 파일이에요. 영상은 통계 패널의 `Input`, `Cache read`, `Cache hit`이 입력, 캐시 읽기, 캐시 적중으로 옮겨진 줄을 그대로 보여줘요."
+      },
+      {
+        "kind": "quote",
+        "text": "이번 편은 플러그인을 설치하거나 실행하지 않았어요. 번역이 실제 화면에 어떻게 보이는지는 확인하지 않았어요."
+      },
+      {
+        "kind": "h3",
+        "text": "설치 전에 알아 둘 점"
+      },
+      {
+        "kind": "p",
+        "text": "README에 따르면 이 플러그인은 Antigravity의 로컬 디버깅 연결로 붙고, 로컬 대화 기록 파일을 읽어요. 계정 전환과 프록시 기능은 기본으로 꺼져 있어요. 설치 전에 README와 설치 안내를 직접 읽어 보세요."
+      },
+      {
+        "kind": "link",
+        "text": "번역 파일 원본 ↗",
+        "href": "https://github.com/WhiteBr1ck/agy-powertools/blob/19b9477afec43fd3aa2432f165035537948fcec1/lib/locales/ko.mjs#L400-L412"
+      },
+      {
+        "kind": "link",
+        "text": "MIT 라이선스 ↗",
+        "href": "https://github.com/WhiteBr1ck/agy-powertools/blob/19b9477afec43fd3aa2432f165035537948fcec1/LICENSE"
+      }
+    ]
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "id": "rustorizer",
+  "position": 30,
+  "status": "approved",
+  "repo": {
+    "id": 1477576675,
+    "owner": "dqev",
+    "name": "rustorizer"
+  },
+  "review": {
+    "reviewedAt": "2026-12-04",
+    "commit": "9cf3f2533fe4233726d78419e172413273cfc110",
+    "license": "MIT",
+    "licenseBasis": "GitHub 라이선스 API, 고정 커밋의 LICENSE",
+    "security": {
+      "ruleVersion": 6,
+      "verdict": "clean",
+      "releaseLure": false,
+      "checkedAt": "2026-12-04T18:13:21Z"
+    },
+    "candidate": {
+      "report": ".claude/specs/reel-field-test/evidence/candidate.json",
+      "decision": "eligible"
+    },
+    "reasons": []
+  },
+  "card": {
+    "name": "Rustorizer",
+    "category": "이미지 변환 도구",
+    "use": "PNG를 SVG 도형으로 바꿔요. 그림을 다시 그리지 않고 한 부분의 색만 바꿀 수 있어요.",
+    "proofTitle": "변환한 SVG에서 바꾼 한 줄",
+    "origin": "output.svg · fill",
+    "artifact": [
+      {
+        "label": "출력",
+        "swatch": "#fad21e",
+        "code": "fill=\"#fad21e\"",
+        "text": "노랑"
+      },
+      {
+        "label": "편집",
+        "swatch": "#9065ee",
+        "code": "fill=\"#9065ee\"",
+        "text": "보라"
+      }
+    ],
+    "caption": "변환기의 출력은 노랑. 보라는 출력 파일을 직접 편집한 결과예요.",
+    "proofUrl": "https://github.com/dqev/rustorizer/blob/9cf3f2533fe4233726d78419e172413273cfc110/engine/tests/integration.rs#L7-L37",
+    "proofLabel": "원본 테스트 보기",
+    "summary": "입력 그림과 변환 과정",
+    "note": "실제 PNG 변환과 색 편집 · 한국어 자막",
+    "duration": 12
+  },
+  "theme": {
+    "signal": "#8ae0c5",
+    "signalInk": "#146855",
+    "playerBg": "#102b29",
+    "artifactBg": "#1b302e"
+  },
+  "cues": [
+    [
+      0,
+      4,
+      "이 그림에서 노란 칸만\n바꾸고 싶다면?"
+    ],
+    [
+      4,
+      8,
+      "PNG를 SVG로 바꾸니\n네 개의 경로가 나왔어요."
+    ],
+    [
+      8,
+      12,
+      "노란색 한 줄만 바꾸면\n가운데가 보라색이 돼요."
+    ]
+  ],
+  "longRead": {
+    "title": "노란 칸만 바꾼 방법",
+    "blocks": [
+      {
+        "kind": "p",
+        "text": "PNG에서는 노란 칸도 작은 픽셀의 모임이에요. Rustorizer로 바꾼 SVG에서는 그 칸이 고유한 경로와 채우기 색을 가진 도형이에요."
+      },
+      {
+        "kind": "h3",
+        "text": "입력과 출력"
+      },
+      {
+        "kind": "p",
+        "text": "원본 저장소의 `integration.rs`에 적힌 좌표와 색으로 48 × 48 픽셀 PNG를 다시 만들었어요. 같은 커밋에 들어 있는 웹용 변환기를 기본 설정으로 돌리자 흰 바탕까지 네 개의 경로가 나왔어요."
+      },
+      {
+        "kind": "quote",
+        "text": "마지막 장면은 별도 편집이에요. 출력의 `fill=\"#fad21e\"` 한 곳만 보라색 `#9065ee`로 바꿨어요. 나머지 색과 경로 좌표는 그대로예요."
+      },
+      {
+        "kind": "h3",
+        "text": "원본 확인"
+      },
+      {
+        "kind": "p",
+        "text": "2026년 11월 30일 생성된 `dqev/rustorizer` 원본 저장소예요. 이번 예제는 커밋 `9cf3f253`을 기준으로 했어요. 이 작은 그림의 결과를 사진이나 복잡한 그림의 품질 보장으로 읽지는 마세요."
+      },
+      {
+        "kind": "link",
+        "text": "원본 테스트의 좌표와 색 ↗",
+        "href": "https://github.com/dqev/rustorizer/blob/9cf3f2533fe4233726d78419e172413273cfc110/engine/tests/integration.rs#L7-L37"
+      },
+      {
+        "kind": "link",
+        "text": "MIT 라이선스 ↗",
+        "href": "https://github.com/dqev/rustorizer/blob/9cf3f2533fe4233726d78419e172413273cfc110/LICENSE"
+      }
+    ]
+  }
+}

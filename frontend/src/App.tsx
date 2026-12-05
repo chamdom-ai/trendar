@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import TopNav from './components/TopNav';
 import TokenInvalidBanner from './components/TokenInvalidBanner';
 import DashboardPage from './pages/DashboardPage';
@@ -14,9 +15,21 @@ import { LoadingState } from './components/States';
 import { useTranslation } from 'react-i18next';
 import { PricingPage, TermsPage, PrivacyPage, RefundPage, LegalFooter } from './pages/LegalPages';
 
+// 릴스는 개발 버전에서만 연다(S-019). 운영 빌드에서는 조건이 상수 false가 되어 화면 코드·영상이 번들에서 빠진다.
+const ReelsPage = import.meta.env.DEV || import.meta.env.VITE_ENABLE_REELS === 'true' ? lazy(() => import('./reels/ReelsPage')) : null;
+
 export default function App() {
   const { status } = useAuth();
   const { t } = useTranslation();
+  const { pathname } = useLocation();
+
+  if (ReelsPage && pathname === '/reels') {
+    return (
+      <Suspense fallback={null}>
+        <ReelsPage />
+      </Suspense>
+    );
+  }
 
   if (status === 'loading') {
     return (
