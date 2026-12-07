@@ -111,6 +111,13 @@ test('깨진 기록 하나가 다른 편을 막지 않는다', () => {
   assert.deepEqual(out.excluded.map((e) => e.reasons[0]), ['기록이 객체가 아님', 'JSON 문법 오류: Unexpected end of JSON input', '같은 id가 이미 있음']);
 });
 
+test('음성 기록이 있으면 출처·표기 문구까지 갖춰야 한다', () => {
+  const voice = { provider: 'Fish Audio', model: 'drama-3', voice: '합성 목소리', credit: 'AI 음성', generatedAt: '2026-12-07' };
+  const out = screen([src('ok', record('ok', (r) => { r.voice = voice; })), src('bad', record('bad', (r) => { r.voice = { ...voice, credit: ' ' }; }))]);
+  assert.deepEqual(out.shown.map((r) => r.id), ['ok']);
+  assert.deepEqual(out.excluded, [{ id: 'bad', reasons: ['음성 기록 형식 오류'] }]);
+});
+
 // 실제 콘텐츠 폴더 검사: 새 편을 더하면 이 테스트가 영상 길이·오디오·글꼴 누락을 잡는다(게이트는 미디어를 열지 않는다).
 const dir = new URL('./content/', import.meta.url);
 const folders = readdirSync(dir).sort();
@@ -163,19 +170,19 @@ function mp4Info(buf: Buffer): { seconds: number; handlers: string[] } {
   return { seconds, handlers };
 }
 
-test('실제 콘텐츠: 영상 길이가 적어 둔 값과 맞고, 자막이 영상 안에서 끝나며, 오디오 트랙이 없다', () => {
+test('실제 콘텐츠: 영상 길이가 적어 둔 값과 맞고, 자막이 영상 안에서 끝나며, 음성을 적은 편만 소리 트랙이 있다', () => {
   for (const reel of actual.shown) {
     const { seconds, handlers } = mp4Info(readFileSync(new URL(`${reel.id}/video.mp4`, dir)));
     assert.ok(Math.abs(seconds - reel.card.duration) <= 0.5, `${reel.id}: ${seconds} ≠ ${reel.card.duration}`);
     assert.ok(reel.cues[reel.cues.length - 1][1] <= seconds + 0.05, `${reel.id}: 자막이 영상(${seconds}초)보다 김`);
-    assert.deepEqual(handlers, ['vide'], `${reel.id}: 트랙 ${handlers.join(',')}`);
+    assert.deepEqual(handlers.sort(), reel.voice ? ['soun', 'vide'] : ['vide'], `${reel.id}: 트랙 ${handlers.join(',')}`);
   }
 });
 
 test('실제 콘텐츠: 화면 글꼴이 모든 편의 글자를 담고 있다(빠지면 scripts/subset-reels-font.py)', () => {
   const covered = new Set(readFileSync(new URL('./assets/sans-chars.txt', import.meta.url), 'utf8'));
   for (const reel of actual.shown) {
-    const all = [reel.card, reel.cues, reel.longRead].flatMap(function collect(v: unknown): string[] {
+    const all = [reel.card, reel.cues, reel.longRead, reel.voice].flatMap(function collect(v: unknown): string[] {
       if (typeof v === 'string') return [v];
       if (Array.isArray(v)) return v.flatMap(collect);
       return v && typeof v === 'object' ? Object.values(v).flatMap(collect) : [];

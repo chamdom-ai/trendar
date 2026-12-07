@@ -38,7 +38,7 @@ def wanted_chars() -> set[str]:
             print(f'건너뜀 {path.parent.name}: {error}', file=sys.stderr)
             continue
         if isinstance(record, dict) and record.get('status') == 'approved':
-            chars |= set(''.join(strings([record.get(k) for k in ('card', 'cues', 'longRead')])))
+            chars |= set(''.join(strings([record.get(k) for k in ('card', 'cues', 'longRead', 'voice')])))
     return {c for c in chars if not c.isspace() or c == ' '}
 
 

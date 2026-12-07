@@ -70,6 +70,7 @@ function Scene({ reel, index, total }: { reel: Reel; index: number; total: numbe
           <Brand />
           <div className="player-actions">
             <span className="edition" aria-label={`전체 ${total}편 중 ${index + 1}번째`}>{pad(index + 1)}<i> / </i>{pad(total)}</span>
+            {reel.voice && <button className="icon sound" data-action="sound" aria-pressed="false" aria-label="AI 해설 음성"><Icon id="sound-off" /></button>}
             <button className="icon playback" data-action="play" aria-label="영상 일시정지"><Icon id="pause" /></button>
           </div>
         </header>
@@ -78,7 +79,7 @@ function Scene({ reel, index, total }: { reel: Reel; index: number; total: numbe
           <div className="watch-id">
             <span className="watch-category"><b className="pip" />{card.category}</span>
             <h1>{card.name}</h1>
-            <p className="repo">{repo.owner}<span>/</span>{repo.name}</p>
+            <p className="repo">{repo.owner}<span>/</span>{repo.name}{reel.voice && <b className="voice-tag">AI 음성</b>}</p>
           </div>
         </div>
         <footer className="watch-foot">
@@ -196,6 +197,7 @@ export default function ReelsPage() {
                 <p className="subject">{reel.card.name}</p>
                 <h2 id={`reader-heading-${i}`}>{reel.longRead.title}</h2>
                 {reel.longRead.blocks.map((block, j) => <Block key={j} block={block} />)}
+                {reel.voice && <p className="voice-credit">{reel.voice.credit}</p>}
               </div>
             ))}
           </article>

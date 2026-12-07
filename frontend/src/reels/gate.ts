@@ -47,6 +47,8 @@ export interface ReelRecord {
     duration: number;
   };
   theme: { signal: string; signalInk: string; playerBg: string; artifactBg?: string };
+  /** 해설 음성이 들어간 편만 적는다. 없으면 영상에 소리 트랙이 없어야 한다. */
+  voice?: { provider: string; model: string; voice: string; credit: string; generatedAt: string };
   cues: Cue[];
   longRead: { title: string; blocks: LongBlock[] };
 }
@@ -190,6 +192,9 @@ function check(src: ReelSource): string[] {
     return ok;
   });
   if (!cuesOk) why.push('자막 시점 오류');
+
+  const voice = r.voice;
+  if (voice !== undefined && !(isObj(voice) && ['provider', 'model', 'voice', 'credit', 'generatedAt'].every((k) => text(voice[k])))) why.push('음성 기록 형식 오류');
 
   const long = r.longRead;
   const blocks = isObj(long) && Array.isArray(long.blocks) ? long.blocks : null;

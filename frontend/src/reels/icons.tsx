@@ -12,6 +12,8 @@ const PATHS: Record<string, string> = {
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
   code: '<path d="m7 7-5 5 5 5m10-10 5 5-5 5m-4-13-3 18"/>',
   file: '<path d="M5 3h9l5 5v13H5zM14 3v6h5M8 14h8m-8 3h5"/>',
+  'sound-on': '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+  'sound-off': '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="m16 9.5 5 5m0-5-5 5"/>',
 };
 
 const SPRITE = Object.entries(PATHS)

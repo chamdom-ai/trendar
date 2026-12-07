@@ -31,6 +31,8 @@ export function attachReelController(root: HTMLElement, cues: Cue[][]): () => vo
   const isWatch = (p: HTMLElement) => p.dataset.face === 'watch';
   const movie = (p: HTMLElement) => videos[idx(p)];
   const focusedVideo = (v: HTMLVideoElement) => isWatch(active) && movie(active) === v && !document.hidden && !reader.open;
+  // 소리는 기본으로 끈다. 사용자가 한 번 켜면 다른 편으로 넘어가도 유지한다.
+  let sound = false;
 
   function announce(text: string) {
     notice.textContent = text;
@@ -56,6 +58,14 @@ export function attachReelController(root: HTMLElement, cues: Cue[][]): () => vo
     if (caption.textContent !== words) caption.textContent = words;
     p.querySelector<HTMLElement>('.time-line i')!.style.transform = 'scaleX(' + Math.min(1, t / end) + ')';
   }
+  function setSound(on: boolean) {
+    sound = on;
+    for (const v of videos) v.muted = !on;
+    root.querySelectorAll<HTMLElement>('.sound').forEach((b) => {
+      b.setAttribute('aria-pressed', String(on));
+      b.querySelector('use')!.setAttribute('href', on ? '#reel-sound-on' : '#reel-sound-off');
+    });
+  }
   function load(v: HTMLVideoElement) {
     if (v.dataset.src) {
       v.src = v.dataset.src;
@@ -66,10 +76,16 @@ export function attachReelController(root: HTMLElement, cues: Cue[][]): () => vo
     if (!focusedVideo(v) || !wanted[idx(v.closest<HTMLElement>('.watch')!)]) return;
     load(v);
     v.play().catch((e: DOMException) => {
-      if (!off.signal.aborted && focusedVideo(v) && e.name !== 'AbortError') {
-        showControls(v);
-        announce(e.name === 'NotAllowedError' ? '재생 버튼을 눌러 시작하세요.' : '영상을 재생하지 못했어요. 재생 버튼으로 다시 시도하세요.');
+      if (off.signal.aborted || !focusedVideo(v) || e.name === 'AbortError') return;
+      // 브라우저가 소리 재생을 막으면 소리만 끄고 계속 본다.
+      if (e.name === 'NotAllowedError' && !v.muted) {
+        setSound(false);
+        announce('소리 없이 재생해요. 소리 버튼으로 다시 켜세요.');
+        play(v);
+        return;
       }
+      showControls(v);
+      announce(e.name === 'NotAllowedError' ? '재생 버튼을 눌러 시작하세요.' : '영상을 재생하지 못했어요. 재생 버튼으로 다시 시도하세요.');
     });
   }
   for (const v of videos) {
@@ -309,6 +325,10 @@ export function attachReelController(root: HTMLElement, cues: Cue[][]): () => vo
       case 'next': vertical(-1); break;
       case 'previous': vertical(1); break;
       case 'play': togglePlay(); break;
+      case 'sound':
+        setSound(!sound);
+        announce(sound ? '소리를 켰어요.' : '소리를 껐어요.');
+        break;
       case 'more': more(); break;
       case 'close-more': reader.close(); break;
       case 'jump': {
@@ -335,6 +355,9 @@ export function attachReelController(root: HTMLElement, cues: Cue[][]): () => vo
     } else if (key === ' ' && !target?.closest('button,a')) {
       e.preventDefault();
       togglePlay();
+    } else if ((key === 'm' || key === 'M') && isWatch(active) && active.querySelector('.sound')) {
+      setSound(!sound);
+      announce(sound ? '소리를 켰어요.' : '소리를 껐어요.');
     }
   }, on);
   const pauseAll = () => videos.forEach((v) => v.pause());
