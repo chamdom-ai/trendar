@@ -1,0 +1,121 @@
+{
+  "id": "pawn",
+  "position": 50,
+  "status": "approved",
+  "repo": {
+    "id": 1485651011,
+    "owner": "d3xvn",
+    "name": "pawn"
+  },
+  "review": {
+    "commit": "35d3900d23d745c5b422c77b14170c0604181c57",
+    "license": "MIT",
+    "licenseBasis": "GitHub 라이선스 API",
+    "security": {
+      "ruleVersion": 6,
+      "verdict": "clean",
+      "releaseLure": false,
+      "checkedAt": "2026-12-07T06:48:07Z"
+    },
+    "candidate": {
+      "report": "trendar.org 공개 피드 2026-12-07 + reels-ai-draft 선별",
+      "decision": "eligible"
+    },
+    "reviewedAt": "2026-12-07",
+    "draftBy": {
+      "text": "agy gemini-4-neon-medium (v2 브리프)",
+      "video": "Muse(애니) — Pillow+ffmpeg, 저장소 파일만 사용"
+    },
+    "reasons": [],
+    "userReview": "2026-12-07 미리보기 확인 “ㅇㅇ 좋다”"
+  },
+  "card": {
+    "artifact": [
+      {
+        "code": "scores = logits[[i for i, _ in legal]]",
+        "label": "점수"
+      },
+      {
+        "code": "k = int(scores.argmax())",
+        "label": "선택"
+      },
+      {
+        "code": "out.append(legal[k][1])",
+        "label": "확정"
+      }
+    ],
+    "caption": "모델이 한 번 계산한 점수 중 규칙상 둘 수 있는 수에서 가장 큰 값만 바로 골라 다음 수로 확정해요.",
+    "category": "체스 AI 모델",
+    "name": "pawn",
+    "note": "저장소 데모 GIF와 코드 발췌 · 한국어 자막",
+    "origin": "pawn/engine.py",
+    "proofLabel": "원본 수 선택 코드 보기",
+    "proofTitle": "탐색 없이 바로 수 선택",
+    "summary": "탐색 없는 체스 모델과 결과",
+    "use": "미리 수를 읽어 보는 탐색 없이 한 번의 계산으로 체스 수를 고르는 0.94M 파라미터 모델이에요. 저장소에 따르면 딥마인드 체스 퍼즐 1만 문제 중 74.6%를 풀어요.",
+    "proofUrl": "https://github.com/d3xvn/pawn/blob/35d3900d23d745c5b422c77b14170c0604181c57/pawn/engine.py#L41-L65",
+    "duration": 12
+  },
+  "theme": {
+    "signal": "#3ddc84",
+    "signalInk": "#17703f",
+    "playerBg": "#2a2a22",
+    "artifactBg": "#23302a"
+  },
+  "cues": [
+    [
+      0,
+      3,
+      "100MB 체스 엔진과\n2MB AI가 맞붙었어요."
+    ],
+    [
+      3,
+      6,
+      "미리 수를 읽지 않고\n판만 보고 바로 수를 둬요."
+    ],
+    [
+      6,
+      9,
+      "퍼즐 1만 문제 중\n74.6%를 풀었다고 해요."
+    ],
+    [
+      9,
+      12,
+      "대국 기록과 원본 코드는\n정보 화면을 열어 보세요."
+    ]
+  ],
+  "longRead": {
+    "title": "탐색 없이 수를 고르는 체스 모델",
+    "blocks": [
+      {
+        "kind": "p",
+        "text": "Pawn은 앞으로 여러 수를 미리 계산하는 트리 탐색 없이, 현재 체스판 64칸을 한 번의 순전파로 읽어 다음 수를 고르는 0.94M 파라미터 인코더 전용 트랜스포머예요. 최종 모델 가중치 크기는 약 2MB예요."
+      },
+      {
+        "kind": "h3",
+        "text": "영상에 나온 것"
+      },
+      {
+        "kind": "p",
+        "text": "영상에는 저장소에 포함된 대국 GIF(`assets/pawn-vs-stockfish.gif`)와 실제 수 선택 코드(`pawn/engine.py`)를 보여 줬어요. GIF는 제한 강도 2500 Elo로 설정한 Stockfish 19를 상대로 Pawn이 이긴 대국 중 하나예요. `pawn/engine.py`에서는 규칙상 둘 수 있는 수만 남긴 뒤 모델 로짓에서 가장 큰 값(`argmax`)을 바로 다음 수로 고르는 구조를 확인할 수 있어요."
+      },
+      {
+        "kind": "quote",
+        "text": "저장소에 따르면 딥마인드 1만 개 체스 퍼즐에서 74.6%를 맞혔고, M4 Pro 맥북 한 대에서 MLX로 약 10시간 동안 Lichess 평가 데이터베이스 1억 8천만 국면을 학습했어요. 단, Stockfish 상대 2109 Elo 수치는 지고 있던 국면에서 3회 동형 반복 무승부가 많이 나와 실제 실력보다 부풀려졌다고 저장소 스스로 밝히고 있어요."
+      },
+      {
+        "kind": "h3",
+        "text": "확인하지 않은 것"
+      },
+      {
+        "kind": "p",
+        "text": "이 초안은 커밋 `35d3900d`의 저장소 파일과 GIF만 읽고 정리했어요. macOS Apple Silicon(MLX) 환경에서 모델을 직접 설치하거나 실행하지 않았고, 퍼즐 74.6% 정확도와 Stockfish 대국 결과, 10시간 학습 시간은 저장소 기록을 인용했을 뿐 직접 재현해 검증하지 않았어요."
+      },
+      {
+        "kind": "link",
+        "text": "원본 수 선택 코드 보기 ↗",
+        "href": "https://github.com/d3xvn/pawn/blob/35d3900d23d745c5b422c77b14170c0604181c57/pawn/engine.py#L41-L65"
+      }
+    ]
+  }
+}

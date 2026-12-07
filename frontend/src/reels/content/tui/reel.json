@@ -1,0 +1,125 @@
+{
+  "id": "tui",
+  "position": 60,
+  "status": "approved",
+  "repo": {
+    "id": 1484189647,
+    "owner": "vercel-labs",
+    "name": "tui"
+  },
+  "review": {
+    "commit": "dbea49ff15e4ce8d4f3d8e216c1bc07bf4a126f3",
+    "license": "Apache-2.0",
+    "licenseBasis": "GitHub 라이선스 API",
+    "security": {
+      "ruleVersion": 6,
+      "verdict": "clean",
+      "releaseLure": false,
+      "checkedAt": "2026-12-07T06:48:11Z"
+    },
+    "candidate": {
+      "report": "trendar.org 공개 피드 2026-12-07 + reels-ai-draft 선별",
+      "decision": "eligible"
+    },
+    "reviewedAt": "2026-12-07",
+    "draftBy": {
+      "text": "agy gemini-4-neon-medium (v2 브리프)",
+      "video": "Muse(애니) — Pillow+ffmpeg, 저장소 파일만 사용"
+    },
+    "reasons": [],
+    "userReview": "2026-12-07 미리보기 확인 “ㅇㅇ 좋다”"
+  },
+  "card": {
+    "artifact": [
+      {
+        "code": "$ node app.ts",
+        "label": "Node"
+      },
+      {
+        "code": "$ npx scriptc build app.ts -o app",
+        "label": "컴파일"
+      },
+      {
+        "code": "$ ./app",
+        "label": "네이티브"
+      }
+    ],
+    "caption": "TypeScript 파일 하나를 Node.js로 실행하고, scriptc로 단일 실행 파일로도 만들어요.",
+    "category": "터미널 UI 라이브러리",
+    "name": "tui",
+    "note": "저장소 데모 GIF와 실행 명령 · 한국어 자막",
+    "origin": "README.md · Build an app",
+    "proofLabel": "원본 README 보기",
+    "proofTitle": "같은 파일로 바로 실행하고 컴파일",
+    "summary": "예제 GIF와 네이티브 빌드",
+    "use": "TypeScript로 터미널 앱을 만들어요. 같은 코드를 Node.js에서 바로 실행하거나 단일 네이티브 실행 파일로 컴파일할 수 있어요.",
+    "proofUrl": "https://github.com/vercel-labs/tui/blob/dbea49ff15e4ce8d4f3d8e216c1bc07bf4a126f3/README.md#L70-L76",
+    "duration": 12
+  },
+  "theme": {
+    "signal": "#7ee0a8",
+    "signalInk": "#1d6b45",
+    "playerBg": "#0b1015",
+    "artifactBg": "#121a21"
+  },
+  "cues": [
+    [
+      0,
+      3,
+      "글자만 뜨던 검은 창에\n불꽃놀이와 게임이 떠요."
+    ],
+    [
+      3,
+      6,
+      "터미널 화면을 만드는\n오픈소스 도구 tui예요."
+    ],
+    [
+      6,
+      9,
+      "같은 코드로 바로 켜고\n실행 파일도 만들어요."
+    ],
+    [
+      9,
+      12,
+      "6가지 예제와 실행법은\n정보 카드에서 확인해요."
+    ]
+  ],
+  "longRead": {
+    "title": "터미널 앱을 TypeScript로 만들고 네이티브로 빌드하는 tui",
+    "blocks": [
+      {
+        "kind": "p",
+        "text": "tui는 Vercel Labs가 공개한 TypeScript 기반 터미널 앱 라이브러리예요. README.md에 따르면 view 함수 하나로 화면 상태를 그리면 키보드·붙여넣기·마우스·유니코드 너비·화면 diff 처리를 라이브러리가 맡아요."
+      },
+      {
+        "kind": "h3",
+        "text": "영상에 나온 것"
+      },
+      {
+        "kind": "p",
+        "text": "영상 초반에 나온 6가지 화면(불꽃놀이, 잉어 연못, 요청 지연 차트, 마크다운 채팅, 1인칭 슈팅, 배포 리전 지구본)은 저장소에 포함된 .github/media/showcase.gif 원본이에요. 후반부 명령은 같은 TypeScript 파일을 Node.js 24 이상에서 바로 실행하거나 scriptc로 단일 네이티브 실행 파일로 컴파일하는 README.md 예제를 그대로 옮겼어요."
+      },
+      {
+        "kind": "quote",
+        "text": "저장소는 실험 단계(experimental)라고 명시하며, 1.0 이전에는 API가 바뀔 수 있다고 안내해요. 패키지 버전은 0.3.0이고 라이선스는 Apache-2.0이에요."
+      },
+      {
+        "kind": "h3",
+        "text": "확인하지 않은 것"
+      },
+      {
+        "kind": "p",
+        "text": "이번 초안은 저장소 파일과 포함된 GIF만 읽고 정리했어요. 패키지를 직접 설치하거나 예제를 실행·컴파일해 보지 않았어요. 저장소에 따르면 네이티브 실행 파일은 약 2 ms 만에 시작해 첫 프레임까지 Node.js보다 최대 80배 빠르고, 바이너리 크기는 약 50배 작은 2.2 MB(stripped), 메모리는 약 20배 적은 약 4 MB(Node.js 93 MB 대비)라고 적혀 있지만, 이 벤치마크 수치는 직접 검증하지 않았어요."
+      },
+      {
+        "kind": "p",
+        "text": "또한 네이티브 빌드에 필요한 clang과 링커 환경 설정, MCP 에이전트 연동(tui/agent)의 실제 동작은 확인하지 않았어요."
+      },
+      {
+        "kind": "link",
+        "text": "원본 README 보기 ↗",
+        "href": "https://github.com/vercel-labs/tui/blob/dbea49ff15e4ce8d4f3d8e216c1bc07bf4a126f3/README.md#L70-L76"
+      }
+    ]
+  }
+}

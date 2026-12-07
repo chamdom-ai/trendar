@@ -1,0 +1,115 @@
+{
+  "id": "cpui",
+  "position": 70,
+  "status": "approved",
+  "repo": {
+    "id": 1475424384,
+    "owner": "DEEIX-AI",
+    "name": "cpui"
+  },
+  "review": {
+    "commit": "0e318cfad7870b981e4c905c4f63f61f3347fd0c",
+    "license": "Apache-2.0",
+    "licenseBasis": "GitHub 라이선스 API",
+    "security": {
+      "ruleVersion": 6,
+      "verdict": "clean",
+      "releaseLure": false,
+      "checkedAt": "2026-12-07T06:48:15Z"
+    },
+    "candidate": {
+      "report": "trendar.org 공개 피드 2026-12-07 + reels-ai-draft 선별",
+      "decision": "eligible"
+    },
+    "reviewedAt": "2026-12-07",
+    "draftBy": {
+      "text": "agy gemini-4-neon-medium (v2 브리프)",
+      "video": "Muse(애니) — Pillow+ffmpeg, 저장소 파일만 사용"
+    },
+    "reasons": [],
+    "userReview": "2026-12-07 미리보기 확인 “ㅇㅇ 좋다”"
+  },
+  "card": {
+    "artifact": [
+      {
+        "code": "if ui.button(\"Send\").clicked() || submitted {",
+        "label": "클릭"
+      },
+      {
+        "code": "    self.sent += 1;",
+        "label": "상태"
+      },
+      {
+        "code": "}"
+      }
+    ],
+    "caption": "별도 콜백을 등록하지 않고, 버튼을 그리는 자리에서 바로 클릭과 입력 제출을 처리하는 코드예요.",
+    "category": "데스크톱 UI 프레임워크",
+    "name": "cpui",
+    "note": "저장소 스크린샷과 예제 코드 · 한국어 자막",
+    "origin": "crates/cpui/examples/hello.rs",
+    "proofLabel": "원본 예제 보기",
+    "proofTitle": "버튼 클릭을 바로 처리하는 코드",
+    "summary": "CPU 렌더링 구조와 확인 범위",
+    "use": "GPU 없이 CPU만으로 화면을 그리는 Rust 네이티브 데스크톱 UI 프레임워크예요. 웹 브라우저나 스크립트 런타임 없이 40개가 넘는 위젯으로 앱 화면을 만들어요.",
+    "proofUrl": "https://github.com/DEEIX-AI/cpui/blob/0e318cfad7870b981e4c905c4f63f61f3347fd0c/crates/cpui/examples/hello.rs#L29-L35",
+    "duration": 12
+  },
+  "theme": {
+    "signal": "#8fb3ff",
+    "signalInk": "#2453b8",
+    "playerBg": "#1a1f2b",
+    "artifactBg": "#1e2533"
+  },
+  "cues": [
+    [
+      0,
+      4,
+      "그래픽카드 없이도\n앱 화면을 다 그려요."
+    ],
+    [
+      4,
+      8,
+      "버튼, 달력, 다크 모드까지\n바뀐 부분만 다시 그려요."
+    ],
+    [
+      8,
+      12,
+      "버튼 코드 세 줄이 궁금하면\n아래 정보에서 열어 보세요."
+    ]
+  ],
+  "longRead": {
+    "title": "GPU 없이 데스크톱 UI를 그리는 방식",
+    "blocks": [
+      {
+        "kind": "p",
+        "text": "cpui는 GPU 없이 CPU만으로 화면을 그리는 Rust 네이티브 데스크톱 UI 프레임워크예요. 웹 브라우저나 스크립트 런타임 없이 기계어로 컴파일되며, 40개가 넘는 위젯과 라이트·다크 테마를 함께 제공해요."
+      },
+      {
+        "kind": "h3",
+        "text": "영상에 나온 것"
+      },
+      {
+        "kind": "p",
+        "text": "영상에는 저장소에 포함된 라이트·다크 위젯 갤러리 스크린샷과 hello.rs 예제의 입력·버튼 처리 코드를 담았어요. hello.rs에서는 별도 콜백을 등록하지 않고 UI를 그리는 함수 안에서 버튼 클릭이나 입력 제출 시 바로 self.sent 값을 올려요."
+      },
+      {
+        "kind": "quote",
+        "text": "저장소에 따르면 유휴 상태의 800×600 창은 메모리를 27 MB 쓰고, 전체 800×600 프레임은 약 0.1 ms, 10만 행 목록 스크롤은 프레임당 약 0.2 ms가 걸린다고 적혀 있어요."
+      },
+      {
+        "kind": "h3",
+        "text": "확인하지 않은 것"
+      },
+      {
+        "kind": "p",
+        "text": "이번 초안은 고정 커밋의 문서·예제 코드·스크린샷만 읽고 작성했어요. 직접 설치하거나 실행하지 않았기 때문에 27 MB 메모리 사용량과 0.1 ms 프레임 시간, macOS·Windows·Linux 및 실험적 지원으로 적힌 모바일 플랫폼의 실제 동작은 검증하지 않았어요."
+      },
+      {
+        "kind": "link",
+        "text": "원본 예제 보기 ↗",
+        "href": "https://github.com/DEEIX-AI/cpui/blob/0e318cfad7870b981e4c905c4f63f61f3347fd0c/crates/cpui/examples/hello.rs#L29-L35"
+      }
+    ]
+  }
+}
