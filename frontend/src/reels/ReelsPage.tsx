@@ -26,8 +26,9 @@ function Steps() {
   );
 }
 
+// 릴스에서 앱으로 돌아가는 길. 로그인 상태면 대시보드, 아니면 첫 화면이 열린다.
 function Brand() {
-  return <span className="brand"><Icon id="sig" className="sig" /><span>trendar</span></span>;
+  return <a className="brand" href="/" aria-label="Trendar 홈으로"><Icon id="sig" className="sig" /><span>trendar</span></a>;
 }
 
 function Row({ row }: { row: ArtifactRow }) {
@@ -75,11 +76,12 @@ function Scene({ reel, index, total }: { reel: Reel; index: number; total: numbe
           </div>
         </header>
         <div className="watch-main">
+          <div className="pause-badge" aria-hidden="true"><Icon id="play" /></div>
           <div className="caption">{reel.cues[0][2]}</div>
           <div className="watch-id">
             <span className="watch-category"><b className="pip" />{card.category}</span>
             <h1>{card.name}</h1>
-            <p className="repo">{repo.owner}<span>/</span>{repo.name}{reel.voice && <b className="voice-tag">AI 음성</b>}</p>
+            <p className="repo">{repo.owner}<span>/</span>{repo.name}{reel.voice && <button type="button" className="voice-tag" data-action="sound" aria-pressed="false"><Icon id="sound-off" />AI 음성</button>}</p>
           </div>
         </div>
         <footer className="watch-foot">
@@ -111,12 +113,12 @@ function Scene({ reel, index, total }: { reel: Reel; index: number; total: numbe
               <div className="excerpt">{card.artifact.map((row, i) => <Row key={i} row={row} />)}</div>
             </div>
             <p className="annotation">{rich(card.caption)}</p>
-            <a className="proof-link" href={card.proofUrl} target="_blank" rel="noopener noreferrer">{card.proofLabel}<Icon id="ext" /></a>
+            <a className="proof-link" href={card.proofUrl} target="_blank" rel="noopener noreferrer">{card.proofLabel}<span className="sr-only"> (새 탭에서 열림)</span><Icon id="ext" /></a>
             <button className="more" data-action="more"><span>더 읽기<small>{card.summary}</small></span><Icon id="right" /></button>
           </article>
         </div>
         <footer className="info-foot">
-          <a href={`https://github.com/${repo.owner}/${repo.name}`} className="github" target="_blank" rel="noopener noreferrer"><Icon id="code" />GitHub 원본<Icon id="ext" /></a>
+          <a href={`https://github.com/${repo.owner}/${repo.name}`} className="github" target="_blank" rel="noopener noreferrer"><Icon id="code" />GitHub 원본<span className="sr-only"> (새 탭에서 열림)</span><Icon id="ext" /></a>
           <Steps />
         </footer>
       </section>
@@ -128,7 +130,7 @@ function Block({ block }: { block: LongBlock }) {
   switch (block.kind) {
     case 'h3': return <h3>{rich(block.text)}</h3>;
     case 'quote': return <blockquote>{rich(block.text)}</blockquote>;
-    case 'link': return <a className="text-link" href={block.href} target="_blank" rel="noopener noreferrer">{rich(block.text)}</a>;
+    case 'link': return <a className="text-link" href={block.href} target="_blank" rel="noopener noreferrer">{rich(block.text)}<span className="sr-only"> (새 탭에서 열림)</span></a>;
     default: return <p>{rich(block.text)}</p>;
   }
 }
@@ -163,7 +165,7 @@ export default function ReelsPage() {
       <IconDefs />
       <div className="studio">
         <aside className="companion" aria-label="데스크톱 릴스 탐색">
-          <div className="desktop-brand"><Icon id="sig" className="sig" /> trendar</div>
+          <a className="desktop-brand" href="/" aria-label="Trendar 홈으로"><Icon id="sig" className="sig" /> trendar</a>
           <div className="rail-content">
             <p className="rail-kicker">이번 편집판</p>
             <h2>오픈소스 릴스</h2>
@@ -178,6 +180,9 @@ export default function ReelsPage() {
           <div className="rail-keys">
             <p><kbd>←</kbd> <kbd>→</kbd> 영상과 정보</p>
             <p><kbd>↑</kbd> <kbd>↓</kbd> 이전·다음 릴스</p>
+            <p><kbd>Space</kbd> 재생·정지</p>
+            <p><kbd>M</kbd> 소리</p>
+            <p><kbd>Esc</kbd> 영상으로</p>
           </div>
         </aside>
         <main className="device" id="deck" aria-label="오픈소스 릴스" data-project={reels[0].id} data-face="watch">
@@ -188,7 +193,7 @@ export default function ReelsPage() {
       <dialog id="reader" aria-labelledby="reader-heading-0">
         <div className="reader-shell">
           <header>
-            <p>레포 정보</p>
+            <p>더 읽기</p>
             <button data-action="close-more" className="icon reader-close" aria-label="더 읽기 닫기"><Icon id="close" /></button>
           </header>
           <article id="reader-body" tabIndex={0} aria-label="추가 설명">
