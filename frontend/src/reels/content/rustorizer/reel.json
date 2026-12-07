@@ -60,17 +60,17 @@
   "cues": [
     [
       0,
-      4,
+      3.4,
       "이 그림에서 노란 칸만\n바꾸고 싶다면?"
     ],
     [
-      4,
-      8,
-      "PNG를 SVG로 바꾸니\n네 개의 경로가 나왔어요."
+      3.4,
+      7.65,
+      "PNG를 SVG로 바꾸니\n경로 네 개가 나왔어요."
     ],
     [
-      8,
-      12,
+      7.65,
+      12.0,
       "노란색 한 줄만 바꾸면\n가운데가 보라색이 돼요."
     ]
   ],
@@ -112,5 +112,14 @@
         "href": "https://github.com/dqev/rustorizer/blob/9cf3f2533fe4233726d78419e172413273cfc110/LICENSE"
       }
     ]
+  },
+  "voice": {
+    "provider": "Fish Audio",
+    "model": "drama-3",
+    "voice": "voice-design-1 합성 목소리(실존 인물 아님)",
+    "credit": "해설 음성은 AI(Fish Audio)로 만들었어요.",
+    "generatedAt": "2026-12-07",
+    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면을 말 길이에 맞춰 조정([0.85, 1.063, 1.087])",
+    "userChoice": "2026-12-07 pawn 1번 방식 “1번 괜찮네 그걸로 가자”"
   }
 }

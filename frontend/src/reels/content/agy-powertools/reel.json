@@ -46,7 +46,7 @@
     "proofLabel": "원본 번역 파일 보기",
     "summary": "번역 파일과 설치 전에 볼 점",
     "note": "원본 번역 파일 발췌 · 한국어 자막",
-    "duration": 12
+    "duration": 13
   },
   "theme": {
     "signal": "#f2c66d",
@@ -57,17 +57,17 @@
   "cues": [
     [
       0,
-      4,
+      4.19,
       "Antigravity 통계 화면,\n영어라 손이 안 갔다면?"
     ],
     [
-      4,
-      8,
-      "이 플러그인엔 한국어\n번역 파일이 들어 있어요."
+      4.19,
+      7.61,
+      "이 플러그인에는 한국어\n번역 파일이 들어 있어요."
     ],
     [
-      8,
-      12,
+      7.61,
+      13.0,
       "캐시 읽기, 캐시 적중까지\n한국어로 옮겨 뒀어요."
     ]
   ],
@@ -109,5 +109,14 @@
         "href": "https://github.com/WhiteBr1ck/agy-powertools/blob/19b9477afec43fd3aa2432f165035537948fcec1/LICENSE"
       }
     ]
+  },
+  "voice": {
+    "provider": "Fish Audio",
+    "model": "drama-3",
+    "voice": "voice-design-1 합성 목소리(실존 인물 아님)",
+    "credit": "해설 음성은 AI(Fish Audio)로 만들었어요.",
+    "generatedAt": "2026-12-07",
+    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면을 말 길이에 맞춰 조정([1.049, 0.854, 1.348])",
+    "userChoice": "2026-12-07 pawn 1번 방식 “1번 괜찮네 그걸로 가자”"
   }
 }

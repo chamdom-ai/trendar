@@ -53,7 +53,7 @@
     "summary": "CPU 렌더링 구조와 확인 범위",
     "use": "GPU 없이 CPU만으로 화면을 그리는 Rust 네이티브 데스크톱 UI 프레임워크예요. 웹 브라우저나 스크립트 런타임 없이 40개가 넘는 위젯으로 앱 화면을 만들어요.",
     "proofUrl": "https://github.com/DEEIX-AI/cpui/blob/0e318cfad7870b981e4c905c4f63f61f3347fd0c/crates/cpui/examples/hello.rs#L29-L35",
-    "duration": 12
+    "duration": 13
   },
   "theme": {
     "signal": "#8fb3ff",
@@ -64,17 +64,17 @@
   "cues": [
     [
       0,
-      4,
+      3.4,
       "그래픽카드 없이도\n앱 화면을 다 그려요."
     ],
     [
-      4,
-      8,
+      3.4,
+      8.12,
       "버튼, 달력, 다크 모드까지\n바뀐 부분만 다시 그려요."
     ],
     [
-      8,
-      12,
+      8.12,
+      13.0,
       "버튼 코드 세 줄이 궁금하면\n아래 정보에서 열어 보세요."
     ]
   ],
@@ -111,5 +111,14 @@
         "href": "https://github.com/DEEIX-AI/cpui/blob/0e318cfad7870b981e4c905c4f63f61f3347fd0c/crates/cpui/examples/hello.rs#L29-L35"
       }
     ]
+  },
+  "voice": {
+    "provider": "Fish Audio",
+    "model": "drama-3",
+    "voice": "voice-design-1 합성 목소리(실존 인물 아님)",
+    "credit": "해설 음성은 AI(Fish Audio)로 만들었어요.",
+    "generatedAt": "2026-12-07",
+    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면을 말 길이에 맞춰 조정([0.85, 1.18, 1.22])",
+    "userChoice": "2026-12-07 pawn 1번 방식 “1번 괜찮네 그걸로 가자”"
   }
 }

@@ -54,7 +54,7 @@
     "summary": "예제 GIF와 네이티브 빌드",
     "use": "TypeScript로 터미널 앱을 만들어요. 같은 코드를 Node.js에서 바로 실행하거나 단일 네이티브 실행 파일로 컴파일할 수 있어요.",
     "proofUrl": "https://github.com/vercel-labs/tui/blob/dbea49ff15e4ce8d4f3d8e216c1bc07bf4a126f3/README.md#L70-L76",
-    "duration": 12
+    "duration": 17
   },
   "theme": {
     "signal": "#7ee0a8",
@@ -65,22 +65,22 @@
   "cues": [
     [
       0,
-      3,
+      3.9,
       "글자만 뜨던 검은 창에\n불꽃놀이와 게임이 떠요."
     ],
     [
-      3,
-      6,
+      3.9,
+      8.08,
       "터미널 화면을 만드는\n오픈소스 도구 tui예요."
     ],
     [
-      6,
-      9,
+      8.08,
+      12.06,
       "같은 코드로 바로 켜고\n실행 파일도 만들어요."
     ],
     [
-      9,
-      12,
+      12.06,
+      17.0,
       "6가지 예제와 실행법은\n정보 카드에서 확인해요."
     ]
   ],
@@ -121,5 +121,14 @@
         "href": "https://github.com/vercel-labs/tui/blob/dbea49ff15e4ce8d4f3d8e216c1bc07bf4a126f3/README.md#L70-L76"
       }
     ]
+  },
+  "voice": {
+    "provider": "Fish Audio",
+    "model": "drama-3",
+    "voice": "voice-design-1 합성 목소리(실존 인물 아님)",
+    "credit": "해설 음성은 AI(Fish Audio)로 만들었어요.",
+    "generatedAt": "2026-12-07",
+    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면을 말 길이에 맞춰 조정([1.301, 1.393, 1.324, 1.648])",
+    "userChoice": "2026-12-07 pawn 1번 방식 “1번 괜찮네 그걸로 가자”"
   }
 }

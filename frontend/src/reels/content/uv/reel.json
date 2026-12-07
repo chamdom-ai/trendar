@@ -47,7 +47,7 @@
     "proofLabel": "공식 문서 보기",
     "summary": "잠금 파일과 실행 기록",
     "note": "로컬 실행 · 한국어 자막",
-    "duration": 12
+    "duration": 13
   },
   "theme": {
     "signal": "#b2afff",
@@ -58,17 +58,17 @@
   "cues": [
     [
       0,
-      4,
+      3.86,
       "인터넷 없이도 두 패키지의\n버전을 기록했어요."
     ],
     [
-      4,
-      8,
+      3.86,
+      7.95,
       "이름과 버전이\nuv.lock에 함께 남아요."
     ],
     [
-      8,
-      12,
+      7.95,
+      13.0,
       "설정과 잠금 파일이 맞는지\n한 번 더 확인해요."
     ]
   ],
@@ -105,5 +105,14 @@
         "href": "https://docs.astral.sh/uv/concepts/projects/layout/#the-lockfile"
       }
     ]
+  },
+  "voice": {
+    "provider": "Fish Audio",
+    "model": "drama-3",
+    "voice": "voice-design-1 합성 목소리(실존 인물 아님)",
+    "credit": "해설 음성은 AI(Fish Audio)로 만들었어요.",
+    "generatedAt": "2026-12-07",
+    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면을 말 길이에 맞춰 조정([0.966, 1.021, 1.263])",
+    "userChoice": "2026-12-07 pawn 1번 방식 “1번 괜찮네 그걸로 가자”"
   }
 }
