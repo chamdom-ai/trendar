@@ -33,6 +33,7 @@ export const en = {
     filters: 'Collection filters',
     projects: 'Projects',
     trending: 'Trending', // nav.trending — 공개 트렌드 링크(public-trending R5.3)
+    reels: 'Reels', // nav.reels — 개발 버전 릴스 피드 링크
     sampleData: 'Sample data',
     sampleDataMode: 'Sample data mode',
     accountMenu: '{{user}} account menu',

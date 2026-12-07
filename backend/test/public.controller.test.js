@@ -160,6 +160,37 @@ test('repo page renders with public caching', async () => {
   });
 });
 
+test('signed-in visitors get the app header on feed and repo pages, kept out of shared caches', async () => {
+  await withServer({ authenticated: true }, async ({ get }) => {
+    for (const path of ['/trending', '/ko/trending/topic/llm', '/repo/acme/rocket']) {
+      const response = await get(path, { headers: { cookie: 'sid=me' } });
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get('cache-control'), 'private, no-store', path);
+      assert.equal(response.headers.get('vary'), 'Cookie', path);
+      const html = await response.text();
+      assert.ok(!html.includes('/api/auth/github'), `${path}: 가입 CTA가 남아 있음`);
+      assert.match(html, /<a class="btn btn--primary btn--sm" href="\/">(Dashboard|대시보드)<\/a>/, path);
+      assert.ok(html.includes('<a class="brand" href="/">'), path);
+    }
+  });
+  await withServer({}, async ({ get }) => {
+    const response = await get('/trending');
+    assert.equal(response.headers.get('vary'), 'Cookie');
+    assert.ok((await response.text()).includes('/api/auth/github?from=trending'));
+  });
+});
+
+test('when the session lookup fails, feed pages show the anonymous header without caching it', async () => {
+  await withServer({ authenticated: null }, async ({ get }) => {
+    const response = await get('/trending', { headers: { cookie: 'sid=expired' } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'private, no-store');
+    const html = await response.text();
+    assert.ok(html.includes('/api/auth/github?from=trending'));
+    assert.ok(!/href="\/">(Dashboard|대시보드)</.test(html));
+  });
+});
+
 test('English landing hands signed-in visitors to the SPA', async () => {
   await withServer({ authenticated: true }, async ({ get, auth, data, tracked }) => {
     const response = await get('/');

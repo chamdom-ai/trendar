@@ -37,6 +37,14 @@ export function createPublicController({ data, feeds, appUrl, isAuthenticated, m
     res.status(status).set('Content-Type', HTML_TYPE).set('Cache-Control', cacheControl).send(html());
   }
 
+  // 피드·레포 페이지는 로그인 사용자에게 앱으로 돌아가는 헤더를 보여준다. 그 응답은 공유 캐시에 남기지 않는다.
+  // 세션 조회가 실패하면(null) 비로그인 헤더를 그리되, 로그인 사용자 브라우저에 남지 않게 저장하지 않는다.
+  async function viewer(req, res) {
+    res.vary('Cookie');
+    const state = await isAuthenticated(req, { onSessionError: null });
+    return { signedIn: state === true, cacheControl: state === false ? publicCache : 'private, no-store' };
+  }
+
   function notFound(req, res, next) {
     try {
       const locale = localeOf(res);
@@ -71,8 +79,8 @@ export function createPublicController({ data, feeds, appUrl, isAuthenticated, m
         const view = await data.getFeed(kind, slug);
         if (!view) return notFound(req, res, next);
         const locale = localeOf(res);
-        const feedIndex = await data.getFeedIndex();
-        send(res, 200, publicCache, routeTemplateOf(kind), () => renderFeedPage({ locale, view, feedIndex, appUrl }));
+        const [feedIndex, { signedIn, cacheControl }] = await Promise.all([data.getFeedIndex(), viewer(req, res)]);
+        send(res, 200, cacheControl, routeTemplateOf(kind), () => renderFeedPage({ locale, view, feedIndex, appUrl, signedIn }));
       } catch (err) {
         publicErrorHandler(err, req, res, next);
       }
@@ -86,8 +94,8 @@ export function createPublicController({ data, feeds, appUrl, isAuthenticated, m
       const view = await data.getRepo(owner, name);
       if (!view) return notFound(req, res, next);
       const locale = localeOf(res);
-      const feedIndex = await data.getFeedIndex();
-      send(res, 200, publicCache, 'repo', () => renderRepoPage({ locale, view, feedIndex, appUrl }));
+      const [feedIndex, { signedIn, cacheControl }] = await Promise.all([data.getFeedIndex(), viewer(req, res)]);
+      send(res, 200, cacheControl, 'repo', () => renderRepoPage({ locale, view, feedIndex, appUrl, signedIn }));
     } catch (err) {
       publicErrorHandler(err, req, res, next);
     }

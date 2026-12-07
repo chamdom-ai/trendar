@@ -26,17 +26,19 @@ function fallbackPngPath() {
   return path.join(FRONTEND_DIR, process.env.NODE_ENV === 'production' ? 'dist' : 'public', 'og-v2.png');
 }
 
+// onSessionError: 세션 저장소 조회가 실패했을 때 돌려줄 값. 첫 화면(/)은 기본값 true로 SPA를 지키고,
+// 피드·레포 헤더는 null(모름)을 받아 로그인으로 단정하지 않는다.
 function createIsAuthenticated(hasValidSession) {
-  return async function isAuthenticated(req) {
+  return async function isAuthenticated(req, { onSessionError = true } = {}) {
     const token = req.cookies?.[SESSION_COOKIE];
     if (!token) return false;
     try {
       return await hasValidSession(hashSessionToken(token));
     } catch {
-      // This is only a public-root routing hint, never API authorization.
+      // This is only a routing/header hint, never API authorization.
       // Preserve the SPA during a session-store outage instead of querying
       // the same unavailable DB again to render the anonymous landing.
-      return true;
+      return onSessionError;
     }
   };
 }

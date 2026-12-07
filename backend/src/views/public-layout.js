@@ -199,21 +199,24 @@ function menu(locale, label, feeds, currentHref, wide) {
   return `<details class="menu"${active}><summary class="nav__link">${escapeHtml(label)}</summary><div class="menu__panel${wide ? ' menu__panel--wide' : ''}">${links}</div></details>`;
 }
 
-function renderNav({ locale, path, feedIndex, cta }) {
+// signedIn이면 로그인 사용자가 앱에서 건너온 것이다: 가입 CTA 대신 대시보드로 돌아가는 버튼을 두고, 로고도 앱 첫 화면(/)으로 보낸다.
+function renderNav({ locale, path, feedIndex, cta, signedIn }) {
   const groups = groupFeeds(feedIndex);
   const currentHref = path == null ? null : localizedPath(locale, path);
   const allHref = localizedPath(locale, feedPath('all', 'all'));
   const otherLocale = locale === 'ko' ? 'en' : 'ko';
   const switchHref = localizedPath(otherLocale, path ?? feedPath('all', 'all'));
   return `<header class="nav"><div class="nav__inner">`
-    + `<a class="brand" href="${escapeHtml(localizedPath(locale, '/'))}"><span class="brand__logo" aria-hidden="true">◎</span><span class="brand__name">Trendar</span><span class="brand__tagline">${escapeHtml(t(locale, 'site.tagline'))}</span></a>`
+    + `<a class="brand" href="${escapeHtml(signedIn ? '/' : localizedPath(locale, '/'))}"><span class="brand__logo" aria-hidden="true">◎</span><span class="brand__name">Trendar</span><span class="brand__tagline">${escapeHtml(t(locale, 'site.tagline'))}</span></a>`
     + `<nav class="nav__links" aria-label="${escapeHtml(t(locale, 'nav.trending'))}">`
     + `<a class="nav__link" href="${escapeHtml(allHref)}"${current(allHref, currentHref)}>${escapeHtml(t(locale, 'nav.trending'))}</a>`
     + menu(locale, t(locale, 'nav.languages'), groups.language, currentHref, false)
     + menu(locale, t(locale, 'nav.topics'), groups.topic, currentHref, true)
     + `</nav>`
     + `<a class="nav__lang" href="${escapeHtml(switchHref)}" lang="${otherLocale}" title="${escapeHtml(t(locale, 'nav.switchLanguageLabel'))}">${escapeHtml(t(locale, 'nav.switchLanguage'))}</a>`
-    + `<a class="btn btn--primary btn--sm" href="${ctaHref(cta)}">${GITHUB_ICON}<span class="nav__cta-text">${escapeHtml(t(locale, 'cta.track'))}</span></a>`
+    + (signedIn
+      ? `<a class="btn btn--primary btn--sm" href="/">${escapeHtml(t(locale, 'nav.dashboard'))}</a>`
+      : `<a class="btn btn--primary btn--sm" href="${ctaHref(cta)}">${GITHUB_ICON}<span class="nav__cta-text">${escapeHtml(t(locale, 'cta.track'))}</span></a>`)
     + `</div></header>`;
 }
 
@@ -235,7 +238,7 @@ function renderFooter({ locale, feedIndex }) {
     + `</div></footer>`;
 }
 
-export function renderLayout({ locale, title, description, path, ogImagePath, jsonLd, body, appUrl, feedIndex, cta, noindex = false }) {
+export function renderLayout({ locale, title, description, path, ogImagePath, jsonLd, body, appUrl, feedIndex, cta, noindex = false, signedIn = false }) {
   const otherLocale = locale === 'ko' ? 'en' : 'ko';
   const canonical = path == null ? null : absoluteUrl(appUrl, localizedPath(locale, path));
   const ogImage = absoluteUrl(appUrl, ogImagePath);
@@ -274,5 +277,5 @@ export function renderLayout({ locale, title, description, path, ogImagePath, js
     jsonLd ? `<script type="application/ld+json">${serializeJsonLd(jsonLd)}</script>` : '',
   ].filter(Boolean).join('\n');
   return `<!doctype html>\n<html lang="${locale}">\n<head>\n${head}\n</head>\n<body>\n<div class="shell">\n`
-    + `${renderNav({ locale, path, feedIndex, cta })}\n<main class="container">\n${body}\n</main>\n${renderFooter({ locale, feedIndex })}\n</div>\n</body>\n</html>\n`;
+    + `${renderNav({ locale, path, feedIndex, cta, signedIn })}\n<main class="container">\n${body}\n</main>\n${renderFooter({ locale, feedIndex })}\n</div>\n</body>\n</html>\n`;
 }

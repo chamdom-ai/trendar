@@ -134,7 +134,7 @@ function chipsHtml(locale, feeds, currentHref) {
   }).join('')}</div>`;
 }
 
-export function renderFeedPage({ locale, view, feedIndex, appUrl }) {
+export function renderFeedPage({ locale, view, feedIndex, appUrl, signedIn = false }) {
   const { feed, rows } = view;
   const path = feedPath(feed.kind, feed.slug);
   const href = localizedPath(locale, path);
@@ -149,7 +149,7 @@ export function renderFeedPage({ locale, view, feedIndex, appUrl }) {
     + (feed.last_status === 'error' ? `<p class="notice notice--spaced">${escapeHtml(t(locale, 'feed.lastFailed'))}</p>` : '')
     + (rows.length ? feedTableHtml(locale, rows) : emptyFeedHtml(locale, feed))
     + `<p class="method">${escapeHtml(t(locale, 'feed.method'))}</p>`
-    + ctaBand(locale, routeTemplateOf(feed.kind));
+    + (signedIn ? '' : ctaBand(locale, routeTemplateOf(feed.kind)));
   return renderLayout({
     locale,
     title: `${heading} | Trendar`,
@@ -164,6 +164,7 @@ export function renderFeedPage({ locale, view, feedIndex, appUrl }) {
     appUrl,
     feedIndex,
     cta: { template: routeTemplateOf(feed.kind), locale },
+    signedIn,
   });
 }
 
@@ -228,7 +229,7 @@ function repoFeedsHtml(locale, feeds) {
   }).join('')}</ul>`;
 }
 
-export function renderRepoPage({ locale, view, feedIndex, appUrl }) {
+export function renderRepoPage({ locale, view, feedIndex, appUrl, signedIn = false }) {
   const { repo, latest, snapshots, feeds, best } = view;
   const path = repoPath(repo.owner, repo.name);
   const pageUrl = absoluteUrl(appUrl, localizedPath(locale, path));
@@ -262,7 +263,7 @@ export function renderRepoPage({ locale, view, feedIndex, appUrl }) {
     + `<p class="badge-hint">${escapeHtml(t(locale, 'repo.badgeHint'))}</p>`
     + `<pre><code class="code">${escapeHtml(markdown)}</code></pre></section>`
     + `</div></div>`
-    + ctaBand(locale, 'repo');
+    + (signedIn ? '' : ctaBand(locale, 'repo'));
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareSourceCode',
@@ -285,6 +286,7 @@ export function renderRepoPage({ locale, view, feedIndex, appUrl }) {
     appUrl,
     feedIndex,
     cta: { template: 'repo', locale },
+    signedIn,
   });
 }
 

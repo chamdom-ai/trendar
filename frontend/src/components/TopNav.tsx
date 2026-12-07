@@ -80,6 +80,12 @@ export default function TopNav() {
             <a href={locale === 'ko' ? '/ko/trending' : '/trending'} className={styles.link}>
               {t('nav.trending')}
             </a>
+            {/* 릴스는 개발 버전에서만(App.tsx와 같은 조건). 운영 빌드에서는 상수 false라 빠진다. */}
+            {(import.meta.env.DEV || import.meta.env.VITE_ENABLE_REELS === 'true') && (
+              <NavLink to="/reels" className={linkClass}>
+                {t('nav.reels')}
+              </NavLink>
+            )}
           </nav>
 
           <div className={styles.language}>

@@ -166,7 +166,8 @@ test('feed, repo, 404 and locale routes are mounted ahead of the SPA', async () 
     const repo = await get('/repo/a/b');
     assert.equal(repo.status, 200);
     assert.ok((await repo.text()).includes('a/b'));
-    assert.equal(auth.calls, 0);
+    // 피드·레포 페이지는 로그인 여부로 헤더를 바꾸므로 한 번씩 확인하고, 404는 확인하지 않는다.
+    assert.equal(auth.calls, 3);
   });
 });
 
