@@ -48,8 +48,7 @@ export default function LoginPage() {
       {/* ── hero ─────────────────────────────────────────────── */}
       <section className={styles.hero}>
         <div className={styles.brand}>
-          <span className={styles.logo}>◎</span>
-          <span className={styles.brandName}>Trendar</span>
+          <img className={styles.logo} src="/brand/trendar-logo.svg" alt="Trendar" width={129} height={30} />
           <span className={styles.eyebrow}>{t('login.tagline')}</span>
         </div>
 

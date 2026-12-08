@@ -332,7 +332,7 @@ export function renderLandingPage({ locale, view, feedIndex, appUrl }) {
     title,
     description,
     path: '/',
-    ogImagePath: ogFeedPath('all', 'all'),
+    ogImagePath: `/og-${locale}.png`,
     jsonLd,
     body,
     appUrl,

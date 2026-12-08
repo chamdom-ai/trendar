@@ -109,7 +109,7 @@ function internalLinks(html) {
 }
 
 function allowedLinks(locale, extra = []) {
-  const allowed = new Set([localizedPath(locale, '/'), localizedPath(locale === 'ko' ? 'en' : 'ko', '/'), '/favicon.svg', '/pricing', '/terms', '/privacy', ...extra]);
+  const allowed = new Set([localizedPath(locale, '/'), localizedPath(locale === 'ko' ? 'en' : 'ko', '/'), '/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/brand/trendar-logo.svg', '/pricing', '/terms', '/privacy', ...extra]);
   for (const target of ['en', 'ko']) {
     for (const feed of feedIndex) allowed.add(localizedPath(target, feedPath(feed.kind, feed.slug)));
   }
@@ -277,6 +277,7 @@ test('landing page shows the real top 10, feed links, CTA and WebSite + ItemList
   assert.ok(html.includes('<title>Trendar — Find fast-growing GitHub projects</title>'));
   assert.ok(html.includes(`<link rel="canonical" href="${APP_URL}/">`));
   assert.ok(html.includes(`<link rel="alternate" hreflang="ko" href="${APP_URL}/ko">`));
+  assert.ok(html.includes(`<meta property="og:image" content="${APP_URL}/og-en.png">`));
   assert.ok(html.includes('owner9/repo9'));
   assert.ok(!html.includes('owner10/repo10'));
   assert.ok(html.includes('href="/api/auth/github?from=landing&locale=en"'));

@@ -4,12 +4,8 @@
   padding: 32px 0 48px;
   animation: fade-up 0.4s var(--ease) both;
 }
-.back {
-  font-family: var(--mono);
-  color: var(--accent);
-  text-decoration: none;
-  font-size: 14px;
-}
+.back { display: inline-block; }
+.back img { display: block; width: auto; height: 24px; }
 .title { font-size: clamp(26px, 4vw, 36px); margin: 18px 0 6px; }
 .meta { color: var(--faint); font-size: 13px; margin-bottom: 24px; }
 .lead { color: var(--muted); font-size: 16px; line-height: 1.6; margin-bottom: 28px; }

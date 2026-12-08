@@ -47,8 +47,7 @@ a{color:inherit;text-decoration:none}
 .nav{position:sticky;top:0;z-index:50;background:rgba(13,15,18,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .nav__inner{max-width:var(--maxw);margin:0 auto;padding:0 24px;min-height:56px;display:flex;align-items:center;gap:20px}
 .brand{display:flex;align-items:center;gap:9px;font-family:var(--mono);white-space:nowrap}
-.brand__logo{color:var(--accent);font-size:17px;text-shadow:var(--glow-up)}
-.brand__name{font-weight:600;letter-spacing:1px;font-size:15px}
+.brand__logo{display:block;flex:none;width:auto;height:24px}
 .brand__tagline{color:var(--faint);font-size:11px;letter-spacing:.3px}
 .nav__links{display:flex;align-items:center;gap:4px;margin-right:auto}
 .nav__link{font-family:var(--mono);font-size:13px;letter-spacing:.4px;color:var(--muted);padding:7px 12px;border-radius:var(--radius-sm);border:1px solid transparent;white-space:nowrap;cursor:pointer;list-style:none;transition:color .15s var(--ease),background .15s var(--ease)}
@@ -207,7 +206,7 @@ function renderNav({ locale, path, feedIndex, cta, signedIn }) {
   const otherLocale = locale === 'ko' ? 'en' : 'ko';
   const switchHref = localizedPath(otherLocale, path ?? feedPath('all', 'all'));
   return `<header class="nav"><div class="nav__inner">`
-    + `<a class="brand" href="${escapeHtml(signedIn ? '/' : localizedPath(locale, '/'))}"><span class="brand__logo" aria-hidden="true">◎</span><span class="brand__name">Trendar</span><span class="brand__tagline">${escapeHtml(t(locale, 'site.tagline'))}</span></a>`
+    + `<a class="brand" href="${escapeHtml(signedIn ? '/' : localizedPath(locale, '/'))}"><img class="brand__logo" src="/brand/trendar-logo.svg" alt="Trendar" width="103" height="24"><span class="brand__tagline">${escapeHtml(t(locale, 'site.tagline'))}</span></a>`
     + `<nav class="nav__links" aria-label="${escapeHtml(t(locale, 'nav.trending'))}">`
     + `<a class="nav__link" href="${escapeHtml(allHref)}"${current(allHref, currentHref)}>${escapeHtml(t(locale, 'nav.trending'))}</a>`
     + menu(locale, t(locale, 'nav.languages'), groups.language, currentHref, false)
@@ -254,7 +253,9 @@ export function renderLayout({ locale, title, description, path, ogImagePath, js
     canonical ? `<link rel="alternate" hreflang="en" href="${escapeHtml(absoluteUrl(appUrl, localizedPath('en', path)))}">` : '',
     canonical ? `<link rel="alternate" hreflang="ko" href="${escapeHtml(absoluteUrl(appUrl, localizedPath('ko', path)))}">` : '',
     canonical ? `<link rel="alternate" hreflang="x-default" href="${escapeHtml(absoluteUrl(appUrl, localizedPath('en', path)))}">` : '',
+    '<link rel="icon" href="/favicon.ico" sizes="any">',
     '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
+    '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
     '<meta property="og:type" content="website">',
     '<meta property="og:site_name" content="Trendar">',
     `<meta property="og:title" content="${escapeHtml(title)}">`,

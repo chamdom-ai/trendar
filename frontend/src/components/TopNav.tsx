@@ -63,8 +63,7 @@ export default function TopNav() {
       <header className={styles.nav}>
         <div className={styles.inner}>
           <NavLink to="/" className={styles.brand}>
-            <span className={styles.logo}>◎</span>
-            <span className={styles.brandName}>Trendar</span>
+            <img className={styles.logo} src="/brand/trendar-logo.svg" alt="Trendar" width={103} height={24} />
             <span className={styles.tagline}>{t('nav.tagline')}</span>
           </NavLink>
 

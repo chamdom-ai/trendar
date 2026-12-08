@@ -19,9 +19,8 @@
 .reels-root .watch video{display:block;object-fit:cover;object-position:50% 50%}
 .reels-root .shade{background:linear-gradient(180deg,rgba(10,10,15,.56),rgba(10,10,15,.28) 10%,transparent 18%,transparent 57%,rgba(15,13,19,.27) 68%,rgba(13,13,18,.94) 94%)}
 .reels-root .watch-head,.reels-root .info-head{position:absolute;z-index:1;top:0;left:0;right:0;padding:calc(9px + env(safe-area-inset-top)) 14px 8px 19px;display:flex;align-items:center;justify-content:space-between}
-.reels-root .brand,.reels-root .desktop-brand{display:inline-flex;align-items:center;gap:4px;font-family:ReelSans,system-ui,sans-serif;font-weight:820;font-size:24px;letter-spacing:-1.45px;line-height:1;white-space:nowrap}
-.reels-root .sig{width:24px;height:24px;stroke:none}
-.reels-root .watch-head .sig{color:var(--signal)}
+.reels-root .brand,.reels-root .desktop-brand{display:inline-flex;align-items:center;line-height:1}
+.reels-root .brand img{display:block;width:auto;height:26px;filter:drop-shadow(0 1px 5px rgba(13,15,18,.6))}
 .reels-root .player-actions{display:flex;align-items:center;gap:3px}
 .reels-root .icon{height:44px;width:44px;display:inline-grid;place-items:center;border-radius:50%;background:rgba(19,17,22,.48);color:white}
 .reels-root .icon svg{width:19px;height:19px}
@@ -146,8 +145,7 @@
 @media(min-width:651px){.reels-root .studio{height:100dvh;min-height:0;display:flex;align-items:center;justify-content:center;gap:clamp(32px,5vw,82px);padding:16px 24px;overflow:hidden;background:radial-gradient(ellipse at 65% 40%,#25252a,#17181b 62%)}
 .reels-root .device{width:auto;height:min(100%,880px);aspect-ratio:390/814;min-width:360px;max-width:440px;flex-shrink:0;border-radius:22px;box-shadow:0 0 0 1px #ffffff19,0 14px 60px #0005}
 .reels-root .companion{display:flex;flex-direction:column;justify-content:space-between;width:clamp(160px,18vw,240px);height:min(100%,690px);color:#f1f2f4}
-.reels-root .desktop-brand{font-size:25px}
-.reels-root .desktop-brand .sig{color:#ff9a78}
+.reels-root .desktop-brand img{display:block;width:auto;height:28px}
 .reels-root .rail-kicker{font-size:12px;color:#a9afb7;margin:0}
 .reels-root .rail-content h2{font-size:26px;line-height:1.2;letter-spacing:-.055em;margin:8px 0 22px}
 .reels-root .rail-list button{display:flex;width:100%;align-items:center;text-align:left;gap:14px;border-top:1px solid #44464c;min-height:49px;color:#989fa6;font-size:18px;font-weight:620}

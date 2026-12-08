@@ -28,7 +28,7 @@ function Steps() {
 
 // 릴스에서 앱으로 돌아가는 길. 로그인 상태면 대시보드, 아니면 첫 화면이 열린다.
 function Brand() {
-  return <a className="brand" href="/" aria-label="Trendar 홈으로"><Icon id="sig" className="sig" /><span>trendar</span></a>;
+  return <a className="brand" href="/" aria-label="Trendar 홈으로"><img src="/brand/trendar-logo.svg" alt="" width={112} height={26} /></a>;
 }
 
 function Row({ row }: { row: ArtifactRow }) {
@@ -165,7 +165,7 @@ export default function ReelsPage() {
       <IconDefs />
       <div className="studio">
         <aside className="companion" aria-label="데스크톱 릴스 탐색">
-          <a className="desktop-brand" href="/" aria-label="Trendar 홈으로"><Icon id="sig" className="sig" /> trendar</a>
+          <a className="desktop-brand" href="/" aria-label="Trendar 홈으로"><img src="/brand/trendar-logo.svg" alt="" width={120} height={28} /></a>
           <div className="rail-content">
             <p className="rail-kicker">이번 편집판</p>
             <h2>오픈소스 릴스</h2>

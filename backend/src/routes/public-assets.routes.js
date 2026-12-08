@@ -12,6 +12,11 @@ export function createPublicAssetsRouter({ data, og, rateLimit, log = console })
     res.set('Cross-Origin-Resource-Policy', 'cross-origin');
     next();
   }, rateLimit);
+  // 첫 화면의 정적 공유 이미지도 다른 사이트에서 그대로 띄울 수 있어야 한다. 파일은 뒤의 정적 서빙이 보낸다.
+  router.get(['/og-en.png', '/og-ko.png'], (req, res, next) => {
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+  });
 
   function sendPng(res, status, buffer, cacheControl) {
     res.status(status);

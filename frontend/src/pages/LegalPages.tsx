@@ -17,10 +17,16 @@ export const LEGAL = {
   updated: 'November 24, 2026',
 };
 
+// 로그인한 화면에는 상단바에 로고가 있으니, 상단바가 없는 비로그인 화면에서만 보여 준다.
+function HomeLogo() {
+  if (useAuth().status === 'authed') return null;
+  return <Link to="/" className={styles.back}><img src="/brand/trendar-logo.svg" alt="Trendar" width={103} height={24} /></Link>;
+}
+
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <article className={styles.page}>
-      <Link to="/" className={styles.back}>◎ Trendar</Link>
+      <HomeLogo />
       <h1 className={styles.title}>{title}</h1>
       <p className={styles.meta}>Last updated: {LEGAL.updated}</p>
       <div className={styles.body}>{children}</div>
@@ -36,7 +42,7 @@ export function PricingPage() {
 
   return (
     <article className={styles.page}>
-      <Link to="/" className={styles.back}>◎ Trendar</Link>
+      <HomeLogo />
       <h1 className={styles.title}>{t('pricing.title')}</h1>
       <p className={styles.lead}>{t('pricing.lead')}</p>
       <div className={styles.plans}>

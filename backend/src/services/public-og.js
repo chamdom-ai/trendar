@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
@@ -9,7 +9,10 @@ import { escapeXml } from '../utils/public-output.js';
 import { createTtlCache } from '../utils/ttl-cache.js';
 import { formatDailyRate } from './public-badge.js';
 
-const FONT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../assets/fonts');
+const ASSET_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../assets');
+const FONT_DIR = resolve(ASSET_DIR, 'fonts');
+// 가로형 로고(430×100)의 도형만 꺼내 OG 머리말에 그린다. frontend/public/brand/trendar-logo.svg와 같은 파일.
+const LOGO_MARKUP = readFileSync(resolve(ASSET_DIR, 'brand/trendar-logo.svg'), 'utf8').replace(/^[\s\S]*<\/title>|<\/svg>\s*$/g, '');
 export const OG_FONT_PATHS = ['IBMPlexSans-Regular.ttf', 'IBMPlexSans-SemiBold.ttf', 'IBMPlexMono-Medium.ttf'].map((file) => resolve(FONT_DIR, file));
 export const RESVG_WASM_PATH = createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm');
 
@@ -51,8 +54,7 @@ function frame(body, footer) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">`
     + `<rect width="${WIDTH}" height="${HEIGHT}" fill="${BG}"/>`
     + `<rect width="${WIDTH}" height="6" fill="${ACCENT}"/>`
-    + `<circle cx="94" cy="80" r="16" fill="none" stroke="${ACCENT}" stroke-width="3"/><circle cx="94" cy="80" r="7" fill="none" stroke="${ACCENT}" stroke-width="2"/><circle cx="94" cy="80" r="2.5" fill="${ACCENT}"/>`
-    + text('Trendar', { x: 124, y: 91, size: 32, weight: 600 })
+    + `<g transform="translate(80 58) scale(.44)">${LOGO_MARKUP}</g>`
     + text('Rising GitHub repos', { x: 1120, y: 90, size: 22, family: MONO, weight: 500, fill: MUTED, anchor: 'end' })
     + body
     + `<line x1="80" y1="560" x2="1120" y2="560" stroke="${LINE}" stroke-width="2"/>`

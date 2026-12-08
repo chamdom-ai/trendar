@@ -23,7 +23,7 @@ import { createTtlCache } from './utils/ttl-cache.js';
 const FRONTEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../frontend');
 
 function fallbackPngPath() {
-  return path.join(FRONTEND_DIR, process.env.NODE_ENV === 'production' ? 'dist' : 'public', 'og-v2.png');
+  return path.join(FRONTEND_DIR, process.env.NODE_ENV === 'production' ? 'dist' : 'public', 'og-en.png');
 }
 
 // onSessionError: 세션 저장소 조회가 실패했을 때 돌려줄 값. 첫 화면(/)은 기본값 true로 SPA를 지키고,

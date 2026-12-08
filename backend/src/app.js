@@ -58,14 +58,17 @@ export function createApp({ publicDeps = createPublicDeps() } = {}) {
   // 공개 SSR·이미지 라우트는 SPA 정적 서빙보다 먼저 응답해야 한다(`/`, `/sitemap.xml` 포함).
   mountPublic(app, publicDeps);
 
+  const frontendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../frontend');
   if (process.env.NODE_ENV === 'production') {
-    const __dirname = path.dirname(fileURLToPath(import.meta.url));
-    const dist = path.resolve(__dirname, '../../frontend/dist');
+    const dist = path.join(frontendDir, 'dist');
     app.use(express.static(dist));
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api')) return next();
       res.sendFile(path.join(dist, 'index.html'));
     });
+  } else {
+    // 개발에서 백엔드로 바로 연 공개 페이지도 로고·파비콘·공유 이미지를 받는다.
+    app.use(express.static(path.join(frontendDir, 'public')));
   }
 
   app.use(errorHandler);

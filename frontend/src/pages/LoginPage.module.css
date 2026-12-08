@@ -19,12 +19,12 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
+  flex-wrap: wrap;
   font-family: var(--mono);
   margin-bottom: 26px;
 }
-.logo { color: var(--accent); font-size: 22px; text-shadow: var(--glow-up); }
-.brandName { font-weight: 600; letter-spacing: 1px; font-size: 19px; }
+.logo { display: block; flex: none; width: auto; height: 30px; }
 .eyebrow { color: var(--faint); font-size: 12px; letter-spacing: 0.3px; }
 .headline {
   font-size: clamp(28px, 4.5vw, 42px);
