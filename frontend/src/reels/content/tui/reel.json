@@ -24,7 +24,7 @@
     "reviewedAt": "2026-12-07",
     "draftBy": {
       "text": "agy gemini-4-neon-medium (v2 브리프)",
-      "video": "Muse(애니) — Pillow+ffmpeg, 저장소 파일만 사용"
+      "video": "자동 렌더러(frontend/scripts/reel_render.py) — 저장소 원문·GIF·이미지만 사용"
     },
     "reasons": [],
     "userReview": "2026-12-07 미리보기 확인 “ㅇㅇ 좋다”"
@@ -47,14 +47,14 @@
     "caption": "TypeScript 파일 하나를 Node.js로 실행하고, scriptc로 단일 실행 파일로도 만들어요.",
     "category": "터미널 UI 라이브러리",
     "name": "tui",
-    "note": "저장소 데모 GIF와 실행 명령 · 한국어 자막",
+    "note": "저장소 데모 GIF와 README 원문 · 한국어 자막",
     "origin": "README.md · Build an app",
     "proofLabel": "원본 README 보기",
     "proofTitle": "같은 파일로 바로 실행하고 컴파일",
     "summary": "예제 GIF와 네이티브 빌드",
     "use": "TypeScript로 터미널 앱을 만들어요. 같은 코드를 Node.js에서 바로 실행하거나 단일 네이티브 실행 파일로 컴파일할 수 있어요.",
     "proofUrl": "https://github.com/vercel-labs/tui/blob/dbea49ff15e4ce8d4f3d8e216c1bc07bf4a126f3/README.md#L70-L76",
-    "duration": 17
+    "duration": 22
   },
   "theme": {
     "signal": "#7ee0a8",
@@ -64,24 +64,34 @@
   },
   "cues": [
     [
-      0,
-      3.9,
-      "글자만 뜨던 검은 창에\n불꽃놀이와 게임이 떠요."
+      0.0,
+      4.14,
+      "글자만 뜨던 검은 창에\n불꽃놀이와 잉어 떼가 떠요."
     ],
     [
-      3.9,
-      8.08,
-      "터미널 화면을 만드는\n오픈소스 도구 tui예요."
+      4.14,
+      8.01,
+      "타입스크립트로 터미널 앱을\n만드는 tui예요."
     ],
     [
-      8.08,
-      12.06,
-      "같은 코드로 바로 켜고\n실행 파일도 만들어요."
+      8.01,
+      10.91,
+      "화면은 함수 하나가\n통째로 그려요."
     ],
     [
-      12.06,
-      17.0,
-      "6가지 예제와 실행법은\n정보 카드에서 확인해요."
+      10.91,
+      14.56,
+      "같은 파일을 바로 켜거나\n실행 파일로 만들어요."
+    ],
+    [
+      14.56,
+      17.41,
+      "실행 파일은\n2밀리초 만에 켜진대요."
+    ],
+    [
+      17.41,
+      22.0,
+      "다만 아직 실험 단계라\nAPI가 바뀔 수 있어요."
     ]
   ],
   "longRead": {
@@ -97,7 +107,7 @@
       },
       {
         "kind": "p",
-        "text": "영상 초반에 나온 6가지 화면(불꽃놀이, 잉어 연못, 요청 지연 차트, 마크다운 채팅, 1인칭 슈팅, 배포 리전 지구본)은 저장소에 포함된 .github/media/showcase.gif 원본이에요. 후반부 명령은 같은 TypeScript 파일을 Node.js 24 이상에서 바로 실행하거나 scriptc로 단일 네이티브 실행 파일로 컴파일하는 README.md 예제를 그대로 옮겼어요."
+        "text": "영상 초반의 여섯 화면(불꽃놀이, 잉어 연못, 요청 지연 차트, 마크다운 채팅, 1인칭 슈팅, 배포 리전 지구본)은 저장소에 포함된 .github/media/showcase.gif 원본이에요. 이어지는 글자는 README.md의 소개 문장, runApp 예제 코드, 실행 명령(node·scriptc), 성능 문단과 문서(apps/docs/content/docs/index.mdx)의 실험 단계 안내를 원문 그대로 옮긴 거예요."
       },
       {
         "kind": "quote",
@@ -127,8 +137,8 @@
     "model": "drama-3",
     "voice": "voice-design-1 합성 목소리(실존 인물 아님)",
     "credit": "해설 음성은 AI(Fish Audio)로 만들었어요.",
-    "generatedAt": "2026-12-07",
-    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면을 말 길이에 맞춰 조정([1.301, 1.393, 1.324, 1.648])",
-    "userChoice": "2026-12-07 pawn 1번 방식 “1번 괜찮네 그걸로 가자”"
+    "generatedAt": "2026-12-08",
+    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면 길이를 문장 길이에 맞춰 렌더(22초, 여섯 문장)",
+    "userChoice": "2026-12-08 “25초가 낫네. 그걸로 가자”"
   }
 }
