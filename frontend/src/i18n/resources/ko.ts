@@ -119,6 +119,16 @@ export const ko = {
       unknown: '로그인 중 문제가 발생했습니다. 다시 시도해 주세요.',
     },
   },
+  reelsEntry: {
+    kicker: 'REELS · {{count}}편',
+    title: '오픈소스 릴스',
+    desc: '지금 뜨는 저장소를 20초 남짓한 영상으로 훑어봐요.',
+    open: '릴스 보기',
+    badge: '릴스',
+    badgeLabel: '{{name}} 릴스 보기',
+    installTip: '홈 화면에 추가하면 앱처럼 바로 열려요. 사파리 공유 버튼 → 「홈 화면에 추가」',
+    installDismiss: '안내 닫기',
+  },
   dashboard: {
     title: '대시보드',
     viewAll: '전체 보기 →',

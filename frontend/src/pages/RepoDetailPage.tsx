@@ -18,6 +18,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import StarChart from '../components/StarChart';
 import type { WatchQuery } from '../types';
 import styles from './RepoDetailPage.module.css';
+import { ReelBadge } from '../reels/ReelLink';
 import { useTranslation } from 'react-i18next';
 import { toSupportedLocale } from '../i18n';
 
@@ -196,13 +197,16 @@ export default function RepoDetailPage() {
                   {repo.full_name} ↗
                 </a>
               </h1>
-              <button
-                type="button"
-                className="btn btn--sm btn--ghost"
-                onClick={handleCopyUrl}
-              >
-                {t('detail.copyUrl')}
-              </button>
+              <span className="center">
+                <ReelBadge fullName={repo.full_name} variant="button" />
+                <button
+                  type="button"
+                  className="btn btn--sm btn--ghost"
+                  onClick={handleCopyUrl}
+                >
+                  {t('detail.copyUrl')}
+                </button>
+              </span>
             </div>
             {repo.description ? (
               <p className={`muted ${styles.description}`}>{repo.description}</p>

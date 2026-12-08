@@ -5,6 +5,7 @@ import { formatStars, formatDelta, formatPercent } from '../lib/format';
 import styles from './RepoRow.module.css';
 import { useTranslation } from 'react-i18next';
 import { toSupportedLocale } from '../i18n';
+import { WithReelBadge } from '../reels/ReelLink';
 
 interface Props {
   repo: Repo;
@@ -70,7 +71,7 @@ export default function RepoRow({ repo, onOpen, onToggleBookmark, onDelete }: Pr
 
       {/* repo name + description */}
       <td className={styles.cellRepo}>
-        <b className="mono truncate">{repo.full_name}</b>
+        <WithReelBadge fullName={repo.full_name}><b className="mono truncate">{repo.full_name}</b></WithReelBadge>
         {repo.description && (
           <div className={`muted truncate ${styles.desc}`}>{repo.description}</div>
         )}

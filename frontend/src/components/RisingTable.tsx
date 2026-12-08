@@ -6,6 +6,7 @@ import { LoadingState, ErrorState } from './States';
 import styles from './RisingTable.module.css';
 import { useTranslation } from 'react-i18next';
 import { toSupportedLocale } from '../i18n';
+import { WithReelBadge } from '../reels/ReelLink';
 
 // 이전 하루 대비 가속도 표시 임계값
 const ACCEL_UP = 1.2;
@@ -79,7 +80,7 @@ export default function RisingTable({ data, loading, error, onRetry }: RisingTab
                   })}
             >
               <td>
-                <div className={`${styles.repoCell} truncate`} title={repo.full_name}>{repo.full_name}</div>
+                <WithReelBadge fullName={repo.full_name} compact><div className={`${styles.repoCell} truncate`} title={repo.full_name}>{repo.full_name}</div></WithReelBadge>
               </td>
               <td>
                 {repo.language ? (

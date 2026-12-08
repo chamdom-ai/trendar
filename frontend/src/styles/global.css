@@ -41,6 +41,15 @@ input, select, textarea { font: inherit; color: inherit; }
     var(--bg);
   background-attachment: fixed;
 }
+/* viewport-fit=cover라 노치 폰을 가로로 돌리면 좌우 안전 영역이 생긴다(세로에서는 0). */
+.app-shell {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+/* 홈 화면 앱에서는 아래쪽 홈 표시줄만큼 띄운다. */
+@media (display-mode: standalone) {
+  .app-shell { padding-bottom: env(safe-area-inset-bottom); }
+}
 .container {
   max-width: var(--maxw);
   margin: 0 auto;

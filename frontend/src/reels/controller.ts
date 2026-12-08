@@ -2,7 +2,8 @@ import type { Cue } from './gate';
 
 // design/reel-field-test/source/feed.js의 제스처·재생 로직을 그대로 옮긴 것. 포인터·휠·탭 보정은 실기기에서 검증된 동작이라
 // React 상태로 다시 짜지 않고 렌더된 DOM에 붙인다. 반환값을 호출하면 모든 리스너를 뗀다.
-export function attachReelController(root: HTMLElement, cues: Cue[][]): () => void {
+// start: 처음 보여줄 편 번호. onShow: 보이는 편이 바뀔 때마다(처음 포함) 그 번호로 부른다. onExit: 돌아가기 버튼.
+export function attachReelController(root: HTMLElement, cues: Cue[][], { start = 0, onShow, onExit }: { start?: number; onShow?: (index: number) => void; onExit?: () => void } = {}): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
   const deck = root.querySelector<HTMLElement>('#deck')!;
@@ -13,7 +14,8 @@ export function attachReelController(root: HTMLElement, cues: Cue[][]): () => vo
   const videos = [...deck.querySelectorAll<HTMLVideoElement>('video')];
   const wanted = videos.map(() => true);
   const scene = (index: number, face: string) => scenes.find((p) => +p.dataset.index! === index && p.dataset.face === face);
-  let active = scene(0, 'watch')!;
+  let active = scene(start, 'watch') ?? scene(0, 'watch')!;
+  let shown = -1;
   type Drag = { id: number; x: number; y: number; t: number; axis: 'x' | 'y' | null; sgn: number; delta: number; traveled: boolean; control: Element | null; inScroll: boolean };
   type Pair = { from: HTMLElement; to: HTMLElement; axis: 'x' | 'y'; sgn: number; span: number; wrap?: boolean };
   let drag: Drag | null = null;
@@ -124,6 +126,10 @@ export function attachReelController(root: HTMLElement, cues: Cue[][]): () => vo
       if (+b.dataset.to! === idx(active)) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     });
+    if (idx(active) !== shown) {
+      shown = idx(active);
+      onShow?.(shown);
+    }
   }
   function enter(prev: HTMLElement, next: HTMLElement) {
     if (isWatch(prev)) movie(prev).pause();
@@ -385,6 +391,7 @@ export function attachReelController(root: HTMLElement, cues: Cue[][]): () => vo
         break;
       case 'more': more(); break;
       case 'close-more': reader.close(); break;
+      case 'exit': onExit?.(); break;
       case 'jump': {
         const i = +b.dataset.to!;
         if (scene(i, 'watch')) direct(scene(i, 'watch'), i === idx(active) ? 'x' : 'y', i > idx(active) ? -1 : 1);

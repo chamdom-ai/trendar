@@ -240,3 +240,8 @@
   .status { display: none; }
   .userName { display: none; }
 }
+/* 360px 폭에서도 릴스 탭까지 다섯 탭이 가로 스크롤 없이 들어가게(영어 라벨 기준). */
+@media (max-width: 400px) {
+  .links { gap: 2px; }
+  .link { padding: 7px 5px; }
+}

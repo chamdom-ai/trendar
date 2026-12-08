@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { USE_MOCK } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,7 @@ export default function TopNav() {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const locale = toSupportedLocale(i18n.resolvedLanguage) ?? 'en';
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -82,7 +83,7 @@ export default function TopNav() {
             </a>
             {/* 개발 버전은 누구나, 운영은 관리자만(reels/access.ts). */}
             {canSeeReels(me) && (
-              <NavLink to="/reels" className={linkClass}>
+              <NavLink to="/reels" state={{ from: pathname + search }} className={linkClass}>
                 {t('nav.reels')}
               </NavLink>
             )}

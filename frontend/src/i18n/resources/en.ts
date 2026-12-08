@@ -122,6 +122,16 @@ export const en = {
       unknown: 'Something went wrong while signing in. Please try again.',
     },
   },
+  reelsEntry: {
+    kicker: 'REELS · {{count}}',
+    title: 'Open-source reels',
+    desc: 'Skim rising repositories in short videos of about 20 seconds.',
+    open: 'Watch reels',
+    badge: 'Reel',
+    badgeLabel: 'Watch the {{name}} reel',
+    installTip: 'Add Trendar to your Home Screen to open reels like an app: Safari Share → “Add to Home Screen”.',
+    installDismiss: 'Dismiss tip',
+  },
   dashboard: {
     title: 'Dashboard',
     viewAll: 'View all →',

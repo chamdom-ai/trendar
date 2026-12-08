@@ -109,7 +109,7 @@ function internalLinks(html) {
 }
 
 function allowedLinks(locale, extra = []) {
-  const allowed = new Set([localizedPath(locale, '/'), localizedPath(locale === 'ko' ? 'en' : 'ko', '/'), '/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/brand/trendar-logo.svg', '/pricing', '/terms', '/privacy', ...extra]);
+  const allowed = new Set([localizedPath(locale, '/'), localizedPath(locale === 'ko' ? 'en' : 'ko', '/'), '/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/manifest.webmanifest', '/brand/trendar-logo.svg', '/pricing', '/terms', '/privacy', ...extra]);
   for (const target of ['en', 'ko']) {
     for (const feed of feedIndex) allowed.add(localizedPath(target, feedPath(feed.kind, feed.slug)));
   }

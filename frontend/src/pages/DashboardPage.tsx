@@ -12,6 +12,7 @@ import LangMiniCard from '../components/LangMiniCard';
 import styles from './DashboardPage.module.css';
 import { useTranslation } from 'react-i18next';
 import { toSupportedLocale } from '../i18n';
+import { ReelsEntry } from '../reels/ReelLink';
 
 export default function DashboardPage() {
   const { t, i18n } = useTranslation();
@@ -25,6 +26,8 @@ export default function DashboardPage() {
   return (
     <div className="page">
       <div className="page__title">{t('dashboard.title')}</div>
+
+      <ReelsEntry />
 
       {/* ── KPI 카드 5개 (언어 top3 포함) ─────────────────────────────── */}
       <div className={`stagger grid-5 ${styles.statsGrid}`} style={{ marginBottom: 'var(--gap)' }}>

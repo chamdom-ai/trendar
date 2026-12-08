@@ -10,7 +10,7 @@ const STYLE = `
 *,*::before,*::after{box-sizing:border-box}
 *{margin:0}
 html{scrollbar-gutter:stable}
-body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 html[lang="ko"] body{word-break:keep-all;overflow-wrap:break-word}
 a{color:inherit;text-decoration:none}
 ::selection{background:var(--accent-soft);color:var(--text)}
@@ -243,7 +243,7 @@ export function renderLayout({ locale, title, description, path, ogImagePath, js
   const ogImage = absoluteUrl(appUrl, ogImagePath);
   const head = [
     '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
     '<meta name="color-scheme" content="dark">',
     '<meta name="theme-color" content="#0d0f12">',
     `<title>${escapeHtml(title)}</title>`,
@@ -256,6 +256,11 @@ export function renderLayout({ locale, title, description, path, ogImagePath, js
     '<link rel="icon" href="/favicon.ico" sizes="any">',
     '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
+    '<link rel="manifest" href="/manifest.webmanifest">',
+    '<meta name="apple-mobile-web-app-capable" content="yes">',
+    '<meta name="mobile-web-app-capable" content="yes">',
+    '<meta name="apple-mobile-web-app-title" content="Trendar">',
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black">',
     '<meta property="og:type" content="website">',
     '<meta property="og:site_name" content="Trendar">',
     `<meta property="og:title" content="${escapeHtml(title)}">`,

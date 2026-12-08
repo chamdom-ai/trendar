@@ -24,8 +24,8 @@ export default function App() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
 
-  // 볼 수 없는 사람은 아래 일반 라우트로 흘려 / 또는 /login으로 보낸다.
-  if (pathname === '/reels' && canSeeReels(me)) {
+  // 볼 수 없는 사람은 아래 일반 라우트로 흘려 / 또는 /login으로 보낸다. /reels/<id>는 그 편부터 연다.
+  if ((pathname === '/reels' || pathname.startsWith('/reels/')) && canSeeReels(me)) {
     return (
       <Suspense fallback={null}>
         <ReelsPage />

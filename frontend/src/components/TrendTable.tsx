@@ -6,6 +6,7 @@ import { LoadingState, ErrorState, EmptyState } from './States';
 import styles from './TrendTable.module.css';
 import { useTranslation } from 'react-i18next';
 import { toSupportedLocale } from '../i18n';
+import { WithReelBadge } from '../reels/ReelLink';
 
 interface TrendTableProps {
   data: TrendRepo[] | null;
@@ -70,7 +71,7 @@ export default function TrendTable({ data, loading, error, onRetry, compact = fa
               }}
             >
               <td>
-                <div className={`${styles.repoCell} truncate`}>{repo.full_name}</div>
+                <WithReelBadge fullName={repo.full_name} compact><div className={`${styles.repoCell} truncate`} title={repo.full_name}>{repo.full_name}</div></WithReelBadge>
               </td>
               {!compact && (
                 <td>

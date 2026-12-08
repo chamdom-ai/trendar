@@ -1,4 +1,5 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { feed } from './content';
 import { attachReelController } from './controller';
 import type { ArtifactRow, LongBlock, Reel } from './gate';
@@ -43,7 +44,7 @@ function Row({ row }: { row: ArtifactRow }) {
   );
 }
 
-function Scene({ reel, index, total }: { reel: Reel; index: number; total: number }) {
+function Scene({ reel, index, total, start, exitLabel }: { reel: Reel; index: number; total: number; start: number; exitLabel: string }) {
   const { card, repo } = reel;
   const theme = {
     '--signal': reel.theme.signal,
@@ -51,7 +52,7 @@ function Scene({ reel, index, total }: { reel: Reel; index: number; total: numbe
     '--player-bg': reel.theme.playerBg,
     ...(reel.theme.artifactBg ? { '--artifact-bg': reel.theme.artifactBg } : {}),
   } as CSSProperties;
-  const first = index === 0;
+  const first = index === start;
   return (
     <>
       <section className="plane watch" style={theme} data-reel={reel.id} data-face="watch" data-index={index} aria-label={`${card.name} 릴스`} tabIndex={-1} hidden={!first}>
@@ -68,7 +69,10 @@ function Scene({ reel, index, total }: { reel: Reel; index: number; total: numbe
         />
         <div className="shade" aria-hidden="true" />
         <header className="watch-head">
-          <Brand />
+          <div className="head-start">
+            <button type="button" className="icon exit" data-action="exit" aria-label={exitLabel}><Icon id="back" /></button>
+            <Brand />
+          </div>
           <div className="player-actions">
             <span className="edition" aria-label={`전체 ${total}편 중 ${index + 1}번째`}>{pad(index + 1)}<i> / </i>{pad(total)}</span>
             {reel.voice && <button className="icon sound" data-action="sound" aria-pressed="false" aria-label="AI 해설 음성"><Icon id="sound-off" /></button>}
@@ -135,19 +139,48 @@ function Block({ block }: { block: LongBlock }) {
   }
 }
 
+// /reels/<id>에서 그 편의 번호. 없는 id·깨진 주소·/reels는 첫 편.
+function startIndex(reels: Reel[], pathname: string) {
+  const match = /^\/reels\/([^/]+)\/?$/.exec(pathname);
+  if (!match) return 0;
+  let id: string;
+  try {
+    id = decodeURIComponent(match[1]);
+  } catch {
+    return 0;
+  }
+  const i = reels.findIndex((r) => r.id === id);
+  return i < 0 ? 0 : i;
+}
+
 export default function ReelsPage() {
   const root = useRef<HTMLDivElement>(null);
   const reels = feed.shown;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [start] = useState(() => startIndex(reels, location.pathname));
+  // 앱 안의 링크로 들어왔으면 그 화면으로(브라우저 뒤로와 같음), 주소로 바로 열었거나 홈 화면 앱이면 대시보드로.
+  const [cameFromApp] = useState(() => typeof (location.state as { from?: unknown } | null)?.from === 'string');
+  const exitLabel = cameFromApp ? '이전 화면으로 돌아가기' : 'Trendar 대시보드로 가기';
+  const exit = useRef(() => {});
+  exit.current = () => (cameFromApp ? navigate(-1) : navigate('/'));
 
   useEffect(() => {
     const prevTitle = document.title;
     document.title = 'Trendar · 오픈소스 릴스';
-    const detach = reels.length && root.current ? attachReelController(root.current, reels.map((r) => r.cues)) : undefined;
+    // 주소를 지금 편으로 맞춘다. 기록을 쌓지 않고, 라우터가 history.state에 둔 값(들어온 화면)은 그대로 둔다.
+    const onShow = (i: number) => {
+      const url = `/reels/${encodeURIComponent(reels[i].id)}`;
+      if (window.location.pathname !== url) window.history.replaceState(window.history.state, '', url + window.location.search);
+    };
+    const detach = reels.length && root.current
+      ? attachReelController(root.current, reels.map((r) => r.cues), { start, onShow, onExit: () => exit.current() })
+      : undefined;
     return () => {
       detach?.();
       document.title = prevTitle;
     };
-  }, [reels]);
+  }, [reels, start]);
 
   if (reels.length === 0) {
     return (
@@ -171,7 +204,7 @@ export default function ReelsPage() {
             <h2>오픈소스 릴스</h2>
             <div className="rail-list">
               {reels.map((reel, i) => (
-                <button key={reel.id} data-action="jump" data-to={i} aria-current={i === 0 ? 'true' : undefined}>
+                <button key={reel.id} data-action="jump" data-to={i} aria-current={i === start ? 'true' : undefined}>
                   <span>{pad(i + 1)}</span>{reel.card.name}
                 </button>
               ))}
@@ -185,8 +218,8 @@ export default function ReelsPage() {
             <p><kbd>Esc</kbd> 영상으로</p>
           </div>
         </aside>
-        <main className="device" id="deck" aria-label="오픈소스 릴스" data-project={reels[0].id} data-face="watch">
-          {reels.map((reel, i) => <Scene key={reel.id} reel={reel} index={i} total={reels.length} />)}
+        <main className="device" id="deck" aria-label="오픈소스 릴스" data-project={reels[start].id} data-face="watch">
+          {reels.map((reel, i) => <Scene key={reel.id} reel={reel} index={i} total={reels.length} start={start} exitLabel={exitLabel} />)}
           <div id="notice" role="status" aria-live="polite" />
         </main>
       </div>

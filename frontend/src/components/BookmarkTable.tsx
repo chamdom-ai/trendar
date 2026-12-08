@@ -6,6 +6,7 @@ import { LoadingState, ErrorState } from './States';
 import styles from './BookmarkTable.module.css';
 import { useTranslation } from 'react-i18next';
 import { toSupportedLocale } from '../i18n';
+import { WithReelBadge } from '../reels/ReelLink';
 
 interface BookmarkTableProps {
   data: BookmarkRepo[] | null;
@@ -54,7 +55,7 @@ export default function BookmarkTable({ data, loading, error, onRetry }: Bookmar
               }}
             >
               <td>
-                <div className={`${styles.repoCell} truncate`}>{repo.full_name}</div>
+                <WithReelBadge fullName={repo.full_name}><div className={`${styles.repoCell} truncate`}>{repo.full_name}</div></WithReelBadge>
               </td>
               <td>
                 {repo.language ? (
