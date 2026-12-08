@@ -23,7 +23,10 @@
       "report": "design/reel-field-test (편집 선정, 수집 후보 보고서 이전)",
       "decision": "editorial"
     },
-    "reasons": []
+    "reasons": [],
+    "draftBy": {
+      "video": "자동 렌더러(frontend/scripts/reel_render.py) — 저장소 원문·이미지만 사용"
+    }
   },
   "card": {
     "name": "uv",
@@ -46,8 +49,8 @@
     "proofUrl": "https://docs.astral.sh/uv/concepts/projects/layout/#the-lockfile",
     "proofLabel": "공식 문서 보기",
     "summary": "잠금 파일과 실행 기록",
-    "note": "로컬 실행 · 한국어 자막",
-    "duration": 13
+    "note": "저장소 그림과 문서 원문 · 한국어 자막",
+    "duration": 22
   },
   "theme": {
     "signal": "#b2afff",
@@ -57,19 +60,34 @@
   },
   "cues": [
     [
-      0,
-      3.86,
-      "인터넷 없이도 두 패키지의\n버전을 기록했어요."
+      0.0,
+      3.76,
+      "Rust로 만든 파이썬\n패키지 관리자 uv예요."
     ],
     [
-      3.86,
-      7.95,
-      "이름과 버전이\nuv.lock에 함께 남아요."
+      3.76,
+      6.65,
+      "pip보다 10배에서\n100배 빠르대요."
     ],
     [
-      7.95,
-      13.0,
-      "설정과 잠금 파일이 맞는지\n한 번 더 확인해요."
+      6.65,
+      11.14,
+      "pip·poetry·pyenv 같은\n도구를 하나로 대신해요."
+    ],
+    [
+      11.14,
+      13.64,
+      "설치는\n명령 한 줄이에요."
+    ],
+    [
+      13.64,
+      16.7,
+      "정확한 버전은\n잠금 파일에 기록해요."
+    ],
+    [
+      16.7,
+      22.0,
+      "다만 잠금 파일은 uv 전용이라\n다른 도구에선 못 써요."
     ]
   ],
   "longRead": {
@@ -81,7 +99,15 @@
       },
       {
         "kind": "h3",
-        "text": "영상에서 실행한 것"
+        "text": "영상에 나온 것"
+      },
+      {
+        "kind": "p",
+        "text": "영상에는 저장소의 벤치마크 그림(`assets/png/install-warm.png`)과 `README.md`의 소개 문장·설치 명령, 문서 `docs/concepts/projects/layout.md`의 잠금 파일 설명을 원문 그대로 담았어요. pip보다 10~100배 빠르다는 건 저장소가 밝힌 수치이고, 이번 편에서 직접 재 보지는 않았어요."
+      },
+      {
+        "kind": "h3",
+        "text": "카드의 잠금 파일 예시"
       },
       {
         "kind": "p",
@@ -89,7 +115,7 @@
       },
       {
         "kind": "quote",
-        "text": "화면에 보이는 출력은 이 시안용 프로젝트에서 얻은 결과예요. 속도 비교나 모든 환경에 대한 성능 보장은 아니에요."
+        "text": "카드에 보이는 기록은 이 예시 프로젝트에서 얻은 결과예요. 속도 비교나 모든 환경에 대한 성능 보장은 아니에요."
       },
       {
         "kind": "h3",
@@ -111,8 +137,8 @@
     "model": "drama-3",
     "voice": "voice-design-1 합성 목소리(실존 인물 아님)",
     "credit": "해설 음성은 AI(Fish Audio)로 만들었어요.",
-    "generatedAt": "2026-12-07",
-    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면을 말 길이에 맞춰 조정([0.966, 1.021, 1.263])",
-    "userChoice": "2026-12-07 pawn 1번 방식 “1번 괜찮네 그걸로 가자”"
+    "generatedAt": "2026-12-08",
+    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면 길이를 문장 길이에 맞춰 렌더(22초, 문장 6개)",
+    "userChoice": "2026-12-08 “25초가 낫네. 그걸로 가자”"
   }
 }

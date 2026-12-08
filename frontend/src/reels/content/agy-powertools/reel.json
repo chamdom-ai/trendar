@@ -22,7 +22,10 @@
       "report": ".claude/analysis/reels-selection/live/20261201T180000Z/report.json",
       "decision": "eligible"
     },
-    "reasons": []
+    "reasons": [],
+    "draftBy": {
+      "video": "자동 렌더러(frontend/scripts/reel_render.py) — 저장소 원문·이미지만 사용"
+    }
   },
   "card": {
     "name": "Agy Powertools",
@@ -45,8 +48,8 @@
     "proofUrl": "https://github.com/WhiteBr1ck/agy-powertools/blob/19b9477afec43fd3aa2432f165035537948fcec1/lib/locales/ko.mjs#L400-L412",
     "proofLabel": "원본 번역 파일 보기",
     "summary": "번역 파일과 설치 전에 볼 점",
-    "note": "원본 번역 파일 발췌 · 한국어 자막",
-    "duration": 13
+    "note": "저장소 스크린샷과 원문 · 한국어 자막",
+    "duration": 21
   },
   "theme": {
     "signal": "#f2c66d",
@@ -56,19 +59,34 @@
   },
   "cues": [
     [
-      0,
-      4.19,
-      "Antigravity 통계 화면,\n영어라 손이 안 갔다면?"
+      0.0,
+      4.4,
+      "Antigravity에 사용량 대시보드를\n붙여 주는 플러그인이에요."
     ],
     [
-      4.19,
-      7.61,
-      "이 플러그인에는 한국어\n번역 파일이 들어 있어요."
+      4.4,
+      8.57,
+      "토큰과 비용, 캐시 적중률을\n한눈에 보여 줘요."
     ],
     [
-      7.61,
-      13.0,
-      "캐시 읽기, 캐시 적중까지\n한국어로 옮겨 뒀어요."
+      8.57,
+      11.29,
+      "한국어 번역 파일도\n들어 있어요."
+    ],
+    [
+      11.29,
+      14.64,
+      "대화 기록은\n읽기 전용으로만 읽는대요."
+    ],
+    [
+      14.64,
+      17.03,
+      "설치는\n스크립트 한 줄이에요."
+    ],
+    [
+      17.03,
+      21.0,
+      "다만 Antigravity를\n한 번은 실행해 둬야 해요."
     ]
   ],
   "longRead": {
@@ -76,15 +94,15 @@
     "blocks": [
       {
         "kind": "p",
-        "text": "Agy Powertools는 Antigravity 2.0에 붙는 확장 플러그인이에요. README에 따르면 13개 언어 화면, 컨텍스트·사용량 통계, 대화 분기 같은 기능을 더해요."
+        "text": "Agy Powertools는 Antigravity 2.0에 붙는 확장 플러그인이에요. README에 따르면 다국어 화면, 컨텍스트·사용량 통계, 대화 분기 같은 기능을 더해요."
       },
       {
         "kind": "h3",
-        "text": "영상에 나온 줄"
+        "text": "영상에 나온 것"
       },
       {
         "kind": "p",
-        "text": "`lib/locales/ko.mjs`는 영어 문구와 한국어 문구를 짝지어 둔 파일이에요. 영상은 통계 패널의 `Input`, `Cache read`, `Cache hit`이 입력, 캐시 읽기, 캐시 적중으로 옮겨진 줄을 그대로 보여줘요."
+        "text": "영상에는 저장소의 사용량 대시보드 스크린샷(`docs/images/card-dashboard-dark.png`, 원본이 중국어 화면이에요), 한국어 번역 파일 `lib/locales/ko.mjs`의 줄, 한국어 README(`docs/README_KO.md`)의 읽기 전용 안내·설치 명령·요구 사항을 원문 그대로 담았어요. 번역 파일은 영어 문구와 한국어 문구를 짝지어 둔 파일로, 통계 패널의 `Input`, `Cache read`, `Cache hit`이 입력, 캐시 읽기, 캐시 적중으로 옮겨져 있어요."
       },
       {
         "kind": "quote",
@@ -115,8 +133,8 @@
     "model": "drama-3",
     "voice": "voice-design-1 합성 목소리(실존 인물 아님)",
     "credit": "해설 음성은 AI(Fish Audio)로 만들었어요.",
-    "generatedAt": "2026-12-07",
-    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면을 말 길이에 맞춰 조정([1.049, 0.854, 1.348])",
-    "userChoice": "2026-12-07 pawn 1번 방식 “1번 괜찮네 그걸로 가자”"
+    "generatedAt": "2026-12-08",
+    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면 길이를 문장 길이에 맞춰 렌더(21초, 문장 6개)",
+    "userChoice": "2026-12-08 “25초가 낫네. 그걸로 가자”"
   }
 }
