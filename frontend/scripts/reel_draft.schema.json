@@ -1,0 +1,112 @@
+{
+  "type": "object",
+  "required": ["card", "palette", "sentences", "scenes", "longRead", "doubts"],
+  "additionalProperties": false,
+  "properties": {
+    "card": {
+      "type": "object",
+      "required": ["name", "category", "use", "proofTitle", "origin", "proofLines", "artifact", "caption", "proofLabel", "summary"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "use": { "type": "string" },
+        "proofTitle": { "type": "string" },
+        "origin": { "type": "string" },
+        "proofLines": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" } },
+        "artifact": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["code"],
+            "additionalProperties": false,
+            "properties": { "code": { "type": "string" }, "label": { "type": "string" } }
+          }
+        },
+        "caption": { "type": "string" },
+        "proofLabel": { "type": "string" },
+        "summary": { "type": "string" }
+      }
+    },
+    "palette": { "type": "string", "enum": ["forest", "indigo", "amber", "teal", "blue", "cream"] },
+    "sentences": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["caption", "speak", "file", "lines", "quote"],
+        "additionalProperties": false,
+        "properties": {
+          "caption": { "type": "string" },
+          "speak": { "type": "string" },
+          "file": { "type": "string" },
+          "lines": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" } },
+          "quote": { "type": "string" }
+        }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["sentences", "layers", "highlights"],
+        "additionalProperties": false,
+        "properties": {
+          "sentences": { "type": "array", "minItems": 1, "items": { "type": "integer" } },
+          "layers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "required": ["type", "file"],
+              "additionalProperties": false,
+              "properties": {
+                "type": { "type": "string", "enum": ["clip", "code", "doc"] },
+                "file": { "type": "string" },
+                "from": { "type": "number" },
+                "to": { "type": "number" },
+                "lines": {
+                  "type": "array",
+                  "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" } }
+                },
+                "strip": { "type": "string", "enum": ["markdown", "markdown-table"] }
+              }
+            }
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["layer", "sentence"],
+              "additionalProperties": false,
+              "properties": {
+                "layer": { "type": "integer" },
+                "sentence": { "type": "integer" },
+                "line": { "type": "integer" },
+                "match": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "longRead": {
+      "type": "object",
+      "required": ["title", "intro", "shown", "unverified"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "intro": { "type": "string" },
+        "shown": { "type": "string" },
+        "unverified": { "type": "string" }
+      }
+    },
+    "doubts": { "type": "array", "items": { "type": "string" } }
+  }
+}

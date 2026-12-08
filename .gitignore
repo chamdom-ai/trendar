@@ -17,3 +17,8 @@ Thumbs.db
 # docs & local agent specs (local-only, not tracked in repo)
 docs/
 .claude/
+
+# reel_make.py 작업 폴더와 목소리 참조 음성 (로컬 전용)
+.reel-work/
+.reel-voice/
+__pycache__/
