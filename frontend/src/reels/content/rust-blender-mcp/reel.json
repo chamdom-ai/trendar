@@ -1,0 +1,143 @@
+{
+  "id": "rust-blender-mcp",
+  "position": 80,
+  "status": "approved",
+  "repo": {
+    "id": 1482595583,
+    "owner": "EL4CTEO",
+    "name": "rust-blender-mcp"
+  },
+  "review": {
+    "reviewedAt": "2026-12-09",
+    "commit": "9feab48b0562fda7ccab701a8498ae91c248ac11",
+    "license": "Apache-2.0",
+    "licenseBasis": "GitHub 라이선스 API",
+    "security": {
+      "ruleVersion": 6,
+      "verdict": "clean",
+      "releaseLure": false,
+      "checkedAt": "2026-12-08T14:22:33Z"
+    },
+    "candidate": {
+      "report": "frontend/scripts/reel_make.py",
+      "decision": "approved-by-install"
+    },
+    "draftBy": {
+      "text": "agy gemini-4-neon-high",
+      "video": "자동 렌더러(frontend/scripts/reel_render.py) — 저장소 원문·이미지만 사용"
+    },
+    "reasons": []
+  },
+  "card": {
+    "name": "rust-blender-mcp",
+    "category": "Blender MCP 서버",
+    "use": "AI가 Blender에서 모델링, 재질, 애니메이션, 렌더링을 전용 도구로 다루게 연결하는 Rust 기반 MCP 서버예요. 모든 변경을 한 단계 실행 취소로 묶고 실패하면 되돌리는 기능을 제공해요.",
+    "proofTitle": "Rust 패키지 메타데이터",
+    "origin": "Cargo.toml",
+    "artifact": [
+      {
+        "code": "[workspace.package]",
+        "label": "패키지 설정"
+      },
+      {
+        "code": "version = \"0.5.0\"",
+        "label": "현재 버전"
+      },
+      {
+        "code": "edition = \"2024\"",
+        "label": "Rust 에디션"
+      },
+      {
+        "code": "license = \"Apache-2.0\"",
+        "label": "라이선스"
+      }
+    ],
+    "caption": "Rust 2024 에디션과 Apache-2.0 라이선스로 구성된 0.5.0 버전 워크스페이스예요.",
+    "proofUrl": "https://github.com/EL4CTEO/rust-blender-mcp/blob/9feab48b0562fda7ccab701a8498ae91c248ac11/Cargo.toml#L5-L8",
+    "proofLabel": "원본 Cargo.toml 보기",
+    "summary": "Rust로 만든 Blender MCP",
+    "note": "저장소 자료와 원문 · 한국어 자막",
+    "duration": 26
+  },
+  "theme": {
+    "signal": "#8fb3ff",
+    "signalInk": "#2453b8",
+    "playerBg": "#1a1f2b",
+    "artifactBg": "#1e2533"
+  },
+  "cues": [
+    [
+      0.0,
+      4.96,
+      "주황 막대가 19ms로\n파랑보다 훨씬 짧대요."
+    ],
+    [
+      4.96,
+      9.21,
+      "Blender를 AI에 이어 주는\nRust MCP예요."
+    ],
+    [
+      9.21,
+      13.5,
+      "전용 도구 21개로\n모델링과 렌더링을 맡겨요."
+    ],
+    [
+      13.5,
+      17.49,
+      "한 번에 실행 취소되고\n실패하면 바로 되돌려요."
+    ],
+    [
+      17.49,
+      21.74,
+      "Blender를 열고 요청하고\ndoctor로 연결을 점검해요."
+    ],
+    [
+      21.74,
+      26.0,
+      "다만 Blender 4.2 이상\n버전이 필요해요."
+    ]
+  ],
+  "longRead": {
+    "title": "rust-blender-mcp: Rust로 만든 Blender용 MCP 서버",
+    "blocks": [
+      {
+        "kind": "p",
+        "text": "rust-blender-mcp는 AI 클라이언트가 Blender를 직접 제어할 수 있도록 돕는 Rust 기반 MCP 서버예요. 모델링, 재질, UV, 베이킹, 애니메이션, 렌더링, 내보내기를 다루는 21개 전용 도구와 최대 200개 호출을 한 번에 묶는 일괄 실행을 제공해요. 변경마다 한 단계 실행 취소로 묶고 실패 시 되돌리는 트랜잭션 방식과 연결 점검 명령인 doctor도 함께 안내해요."
+      },
+      {
+        "kind": "h3",
+        "text": "영상에 나온 것"
+      },
+      {
+        "kind": "p",
+        "text": "영상에서는 docs/speed.gif의 속도 비교 애니메이션과 docs/wordmark.png 로고를 보여 줬어요. README.md에서는 Claude에 MCP 서버로 등록하는 명령, 21개 전용 도구 설명, 실행 취소와 롤백 설명, Blender 실행 뒤 요청과 doctor 점검 안내, 지원 운영체제와 Blender 4.2 이상 요구 사항, 비제휴 고지를 발췌해 보여 줬어요."
+      },
+      {
+        "kind": "h3",
+        "text": "확인하지 않은 것"
+      },
+      {
+        "kind": "p",
+        "text": "이 초안은 저장소 문서를 읽고 정리한 내용이며 실제 설치나 실행은 하지 않았어요. README.md와 docs/speed.gif에 적힌 19 ms 대 1.0 s 같은 속도 수치는 저장소 측 측정 결과일 뿐 직접 재현해 검증하지 않았어요. 저장소 자체에서도 이번 릴리스의 일부 항목은 헤드리스 Blender에서 다시 측정했고 스크린샷과 Python 서버 항목은 이전 실행 결과를 함께 썼다고 밝혔어요."
+      },
+      {
+        "kind": "link",
+        "text": "원본 Cargo.toml 보기 ↗",
+        "href": "https://github.com/EL4CTEO/rust-blender-mcp/blob/9feab48b0562fda7ccab701a8498ae91c248ac11/Cargo.toml#L5-L8"
+      },
+      {
+        "kind": "link",
+        "text": "Apache-2.0 라이선스 ↗",
+        "href": "https://github.com/EL4CTEO/rust-blender-mcp/blob/9feab48b0562fda7ccab701a8498ae91c248ac11/LICENSE"
+      }
+    ]
+  },
+  "voice": {
+    "provider": "Fish Audio",
+    "model": "drama-3",
+    "voice": "voice-design-1 합성 목소리(실존 인물 아님)",
+    "credit": "해설 음성은 AI(Fish Audio)로 만들었어요.",
+    "generatedAt": "2026-12-09",
+    "take": "한 번에 읽기(single take), 속도 조절 없음 — 장면 길이를 문장 길이에 맞춰 렌더(26초, 문장 6개)"
+  }
+}

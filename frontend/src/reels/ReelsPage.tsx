@@ -51,6 +51,8 @@ function Scene({ reel, index, total, start, exitLabel }: { reel: Reel; index: nu
     '--signal-ink': reel.theme.signalInk,
     '--player-bg': reel.theme.playerBg,
     ...(reel.theme.artifactBg ? { '--artifact-bg': reel.theme.artifactBg } : {}),
+    // 이름 폭(한글 등 넓은 글자는 2칸): 긴 이름의 영상 제목 글자 크기를 줄이는 데 쓴다.
+    '--name-chars': [...card.name].reduce((n, ch) => n + (ch > '\u2e7f' ? 2 : 1), 0),
   } as CSSProperties;
   const first = index === start;
   return (
