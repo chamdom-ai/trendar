@@ -8,6 +8,7 @@ import ConfirmDialog from './ConfirmDialog';
 import LanguageSwitcher from './LanguageSwitcher';
 import { useToast } from './Toast';
 import styles from './TopNav.module.css';
+import { canSeeReels } from '../reels/access';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? `${styles.link} ${styles.active}` : styles.link;
@@ -80,8 +81,8 @@ export default function TopNav() {
             <a href={locale === 'ko' ? '/ko/trending' : '/trending'} className={styles.link}>
               {t('nav.trending')}
             </a>
-            {/* 릴스는 개발 버전에서만(App.tsx와 같은 조건). 운영 빌드에서는 상수 false라 빠진다. */}
-            {(import.meta.env.DEV || import.meta.env.VITE_ENABLE_REELS === 'true') && (
+            {/* 개발 버전은 누구나, 운영은 관리자만(reels/access.ts). */}
+            {canSeeReels(me) && (
               <NavLink to="/reels" className={linkClass}>
                 {t('nav.reels')}
               </NavLink>

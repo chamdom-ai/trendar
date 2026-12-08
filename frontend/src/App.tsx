@@ -14,16 +14,18 @@ import { useAuth } from './auth/AuthContext';
 import { LoadingState } from './components/States';
 import { useTranslation } from 'react-i18next';
 import { PricingPage, TermsPage, PrivacyPage, RefundPage, LegalFooter } from './pages/LegalPages';
+import { canSeeReels } from './reels/access';
 
-// 릴스는 개발 버전에서만 연다(S-019). 운영 빌드에서는 조건이 상수 false가 되어 화면 코드·영상이 번들에서 빠진다.
-const ReelsPage = import.meta.env.DEV || import.meta.env.VITE_ENABLE_REELS === 'true' ? lazy(() => import('./reels/ReelsPage')) : null;
+// 화면 코드·영상은 별도 청크라 /reels를 열 때만 내려받는다.
+const ReelsPage = lazy(() => import('./reels/ReelsPage'));
 
 export default function App() {
-  const { status } = useAuth();
+  const { status, me } = useAuth();
   const { t } = useTranslation();
   const { pathname } = useLocation();
 
-  if (ReelsPage && pathname === '/reels') {
+  // 볼 수 없는 사람은 아래 일반 라우트로 흘려 / 또는 /login으로 보낸다.
+  if (pathname === '/reels' && canSeeReels(me)) {
     return (
       <Suspense fallback={null}>
         <ReelsPage />
