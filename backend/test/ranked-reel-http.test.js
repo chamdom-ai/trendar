@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import express from 'express';
+import {RankedReelStore} from '../src/services/ranked-reel-store.js';
+import {rankedReelRouter} from '../src/routes/ranked-reel.routes.js';
+
+const root=new URL('../../frontend/src/reels/content/rust-blender-mcp/',import.meta.url);
+test('로컬 제작자 제출 → 권리·파일 검수 → 승인 재생 → 철회: 미디어와 목록 인가 일치',async t=>{
+  const db=new RankedReelStore(':memory:');let live=false,safe=true;
+  const token='test-only-not-a-real-key-0000000000';
+  let current=true;
+  const app=express();app.use('/api/reel-queue',rankedReelRouter({store:()=>db,workerToken:()=>token,publicEnabled:()=>live,checkSafety:async ids=>new Set(safe?ids:[]),verifySource:async()=>current,authenticate:(req,res,next)=>req.get('x-role')?next():res.sendStatus(401),authorize:(req,res,next)=>req.get('x-role')==='admin'?next():res.sendStatus(403)}));
+  const server=app.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>{server.closeAllConnections();server.close();db.close();});
+  const origin=`http://127.0.0.1:${server.address().port}`,base=origin+'/api/reel-queue';
+  const get=(p,headers)=>fetch(base+p,{headers}),post=(p,body,headers)=>fetch(base+p,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
+  const worker={authorization:'Bearer '+token}, admin={'x-role':'admin',origin};
+  const full=JSON.parse(await readFile(new URL('reel.json',root),'utf8')),id=full.repo.id;full.id=`ranked-${id}`;full.status='held';
+  const files={'reel.json':Buffer.from(JSON.stringify(full)),'video.mp4':await readFile(new URL('video.mp4',root)),'poster.webp':await readFile(new URL('poster.webp',root))};
+  const repo=full.repo.owner+'/'+full.repo.name,row={id,fullName:repo};db.recordSnapshot({at:0,rows:[]});db.recordSnapshot({at:21600000,rows:[row]});
+  const report={id:full.id,repo,commit:full.review.commit,files:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,createHash('sha256').update(v).digest('hex')])),warnings:[],doubts:[],sentences:full.cues.map((c,i)=>({n:i+1,file:'README.md',lines:[1,2],quote:'review excerpt',caption:c[2]}))};
+  const bundle={report,record:files['reel.json'].toString('base64'),video:files['video.mp4'].toString('base64'),poster:files['poster.webp'].toString('base64')};
+  assert.equal((await get('/worker/snapshot')).status,401);assert.deepEqual((await (await get('/worker/snapshot',worker)).json()).rows,[row]);
+  assert.equal((await post('/worker/drafts',{...bundle,poster:'AAAA'},worker)).status,400);const up=await post('/worker/drafts',bundle,worker);assert.equal(up.status,201);const {digest}=await up.json();assert.equal((await post('/worker/drafts',bundle,worker)).status,200);
+  const media=`/media/${id}/video.mp4`,review=`/review/${id}/video.mp4`,decide=`/review/${id}/decision`,decision={digest,decision:'approve',rightsConfirmed:true};
+  assert.equal((await get('/review',worker)).status,401);assert.equal((await get(review,{'x-role':'member'})).status,403);assert.equal((await get(review,{...admin,range:'bytes=0-7'})).status,206);
+  live=true;assert.equal((await get(media)).status,404);assert.equal((await post(decide,decision,worker)).status,401);assert.equal((await post(decide,decision,{...admin,origin:'https://other.example'})).status,403);assert.equal((await post(decide,{...decision,digest:'old'},admin)).status,409);assert.equal((await post(decide,{...decision,rightsConfirmed:false},admin)).status,400);assert.equal((await post(decide,decision,admin)).status,200);assert.equal((await post(decide,decision,admin)).status,200);
+  live=false;assert.deepEqual((await (await get('/feed')).json()).items,[]);assert.equal((await get(media)).status,404);live=true;const items=(await (await get('/feed')).json()).items;assert.equal(items.length,1);assert.equal(items[0].record.status,'approved');const response=await get(media,{range:'bytes=4-7'});assert.equal(response.status,206);assert.equal(await response.text(),'ftyp');assert.equal((await get(media,{range:'bytes=9999999999-'})).status,416);
+  for(let i=2;i<=58;i++)db.recordSnapshot({at:i*21600000,rows:[]});
+  assert.equal((await get(media)).status,404);db.recordSnapshot({at:59*21600000,rows:[row]});
+  const again={id,commit:full.review.commit,digest,eligible:true};
+  const recheck=async()=>(await (await post('/worker/recheck',again,worker)).json()).restored;
+  safe=false;assert.equal(await recheck(),false);safe=true;current=false;assert.equal(await recheck(),false);
+  current=true;assert.equal(await recheck(),true);assert.equal((await get(media,{range:'bytes=0-0'})).status,206);
+  safe=false;assert.equal((await get(media)).status,404);safe=true;assert.equal((await post(decide,{...decision,decision:'reject'},admin)).status,200);assert.equal((await get(media)).status,404);assert.deepEqual((await (await get('/feed')).json()).items,[]);
+});

@@ -234,3 +234,20 @@
   .cards { grid-template-columns: 1fr; }
   .title { font-size: 19px; }
 }
+
+.reviewPanel { padding: var(--pad); overflow-wrap: anywhere; }
+.reviewPanel, .reviewPanel h2 { scroll-margin-block-start: 10rem; }
+.reviewPanel > p, .reviewEvidence > p { color: var(--muted); }
+.reviewItem { border-top: 1px solid var(--line); }
+.reviewItem summary { padding: 14px 0; cursor: pointer; }
+.reviewItem summary span { margin-inline-start: 12px; }
+.reviewLayout { display: grid; grid-template-columns: minmax(140px, 240px) minmax(0, 1fr); gap: var(--gap); padding-block: 8px 20px; align-items: start; }
+.reviewLayout video { width: 100%; aspect-ratio: 1 / 2; border-radius: 8px; }
+.reviewEvidence ol { padding-inline-start: 1.5em; }
+.reviewEvidence li { padding-block: 8px; }
+.reviewEvidence blockquote { border-inline-start: 2px solid var(--line); margin: 6px 0; padding-inline-start: 10px; white-space: pre-wrap; }
+.reviewRights { min-height: 44px; display: flex; gap: 8px; align-items: center; word-break: keep-all; }
+@media (max-width: 620px) {
+  .reviewLayout { grid-template-columns: minmax(0, 1fr); }
+  .reviewLayout video { width: min(100%, 220px); justify-self: center; }
+}

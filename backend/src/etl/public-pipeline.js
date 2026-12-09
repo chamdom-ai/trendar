@@ -8,6 +8,7 @@ import { publicRisingConfig, risingWindowDays, searchIntervalMs } from '../utils
 import { rankRising } from '../services/rising-score.js';
 import { createReadmeScanner } from '../services/readme-scan.js';
 import * as securityModel from '../models/security.model.js';
+import { configuredRankedReels } from '../services/ranked-reel-store.js';
 import { normalizeRepo } from './transform.js';
 import { buildPublicSearchQuery, searchPublicRepos, createPacer } from './public-extract.js';
 
@@ -35,7 +36,7 @@ function scanTarget(item) {
 
 export function createPublicCollector({
   token, createOctokit, feeds, model, normalizeRepo, searchRepos, buildQuery, pacer,
-  windowDays, minStars, rankRising, risingConfig, scanRepos, now = () => new Date(), log = console,
+  windowDays, minStars, rankRising, risingConfig, scanRepos, recordReelSnapshot, now = () => new Date(), log = console,
 }) {
   function isPublicCollectionRunning() {
     return running;
@@ -112,7 +113,7 @@ export function createPublicCollector({
       }
       if (!result.aborted) {
         await scanCollected(octokit, [...scanTargets.values()]);
-        await recordRanks(collectedFeedIds, runStartedAt, result);
+        await recordRanks(collectedFeedIds, runStartedAt, result, feedIds.get(feedKey('all', 'all')), scanTargets);
       }
       return result;
     } finally {
@@ -131,13 +132,16 @@ export function createPublicCollector({
   }
 
   // 순위는 나중에 소급할 수 없으므로 수집 직후의 피드별 상위 50을 실행 시각과 함께 남긴다.
-  async function recordRanks(feedIdList, capturedAt, result) {
+  async function recordRanks(feedIdList, capturedAt, result, allId, scanTargets) {
     for (const feedId of feedIdList) {
       try {
         const candidates = await model.feedCandidates(feedId, { windowDays });
         const rows = rankRising(candidates, { ...risingConfig, limit: 50 }, new Date(now()));
         await model.insertRankHistory(feedId, capturedAt, rows);
         result.ranks_recorded += rows.length;
+        if (feedId === allId && recordReelSnapshot) {
+          await recordReelSnapshot({ at: capturedAt, rows: rows.slice(0, 8).map(r => ({id: Number(r.github_id), fullName: r.full_name})) }, scanTargets);
+        }
       } catch (error) {
         logFailure(log, `rank feed=${feedId}`, error, token);
       }
@@ -160,6 +164,7 @@ export const { runPublicCollection, isPublicCollectionRunning } = createPublicCo
   minStars: PUBLIC_MIN_STARS,
   rankRising,
   risingConfig: publicRisingConfig(),
+  recordReelSnapshot: (snapshot, targets) => configuredRankedReels()?.recordSnapshot(snapshot, targets),
   scanRepos: createReadmeScanner({ model: securityModel }).scanRepos,
 });
 

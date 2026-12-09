@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthContext';
 import { canSeeReels } from './access';
-import { reelCatalog, reelIdFor } from './catalog';
+import { useReelCatalog } from './catalog';
 import s from './entry.module.css';
 
 const TIP_KEY = 'trendar.reels.installTip';
@@ -20,6 +20,12 @@ function useCanSee() {
   return canSeeReels(me);
 }
 
+function useReelId(fullName: string) {
+  const enabled = useCanSee();
+  const catalog = useReelCatalog(enabled);
+  return enabled ? catalog.lookup(fullName) : undefined;
+}
+
 function PlayMark() {
   return <svg className={s.play} viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0v12l10-6z" fill="currentColor" /></svg>;
 }
@@ -31,7 +37,7 @@ const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation();
 export function ReelBadge({ fullName, variant = 'pill' }: { fullName: string; variant?: 'pill' | 'icon' | 'button' }) {
   const { t } = useTranslation();
   const from = useFrom();
-  const id = useCanSee() ? reelIdFor(fullName) : undefined;
+  const id = useReelId(fullName);
   if (!id) return null;
   return (
     <Link
@@ -50,7 +56,7 @@ export function ReelBadge({ fullName, variant = 'pill' }: { fullName: string; va
 
 // 저장소 이름 요소 옆에 「릴스」 링크를 붙인다. 릴스가 없으면 이름 요소를 그대로 둔다.
 export function WithReelBadge({ fullName, compact = false, children }: { fullName: string; compact?: boolean; children: ReactNode }) {
-  const id = useCanSee() ? reelIdFor(fullName) : undefined;
+  const id = useReelId(fullName);
   if (!id) return <>{children}</>;
   return <div className={s.nameRow}>{children}<ReelBadge fullName={fullName} variant={compact ? 'icon' : 'pill'} /></div>;
 }
@@ -77,6 +83,7 @@ export function ReelsEntry() {
   const { t } = useTranslation();
   const from = useFrom();
   const canSee = useCanSee();
+  const { entries: reelCatalog } = useReelCatalog(canSee);
   const [tip, setTip] = useState(() => isIosSafariTab() && !readDismissed());
   if (!canSee || reelCatalog.length === 0) return null;
 

@@ -65,6 +65,15 @@ function modelCalls(calls, method) {
   return calls.model.filter((call) => call.method === method).map((call) => call.args);
 }
 
+test('릴스는 all/all의 순위 기록 성공 후에만 정상 빈 성공본도 받는다', async () => {
+  const seen = [];
+  const deps = { recordReelSnapshot: snapshot => seen.push(snapshot) };
+  await fixture({deps}).runner.runPublicCollection();
+  assert.deepEqual(seen.map(s => s.rows), [[]]);
+  await fixture({deps, insertRankHistory: async () => { throw new Error('rank unavailable'); }}).runner.runPublicCollection();
+  assert.equal(seen.length, 1);
+});
+
 test('공개 수집: 기본 33개 피드를 설정 순서대로 검색하고 시작 간격은 2100ms 이상이다', async () => {
   const { runner, calls } = fixture({ feeds: FEEDS });
   const result = await runner.runPublicCollection();

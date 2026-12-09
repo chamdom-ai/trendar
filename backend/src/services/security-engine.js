@@ -6,7 +6,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const NATIVE_ADDON_PATH = path.resolve(__dirname, '../../native/trendar_engine.node');
+// Linux(운영 이미지)는 trendar_engine.node만, 다른 OS는 OS 이름이 붙은 로컬 빌드(build-engine.mjs)를 먼저 쓴다.
+const NATIVE_DIR = path.resolve(__dirname, '../../native');
+const PLATFORM_ADDON_PATH = path.join(NATIVE_DIR, `trendar_engine.${process.platform}-${process.arch}.node`);
+const NATIVE_ADDON_PATH =
+  process.platform !== 'linux' && fs.existsSync(PLATFORM_ADDON_PATH) ? PLATFORM_ADDON_PATH : path.join(NATIVE_DIR, 'trendar_engine.node');
 const DEFAULT_RULES_DIR = path.resolve(__dirname, '../../../rules');
 
 const require = createRequire(import.meta.url);

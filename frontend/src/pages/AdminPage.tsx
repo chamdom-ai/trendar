@@ -9,6 +9,7 @@ import { fetchAdminFeeds, fetchAdminOverview, fetchAdminUsers } from '../api/adm
 import { formatInt } from '../lib/format';
 import type { AdminFeedsResult, AdminOverview, AdminUser, AdminUsersResult } from '../types';
 import styles from './AdminPage.module.css';
+import RankedReelReview from './RankedReelReview';
 
 const LOCALE = 'ko-KR';
 const TIME_ZONE = 'Asia/Seoul';
@@ -597,7 +598,7 @@ function AdminConsole({ onForbidden }: { onForbidden: () => void }) {
           <p className={styles.lead}>회원·구독·수집 상태를 한눈에 확인합니다.</p>
         </div>
         <div className={styles.headerSide}>
-          <span className={`${styles.badge} ${styles.tone_neutral}`}>조회 전용</span>
+          <span className={`${styles.badge} ${styles.tone_neutral}`}>관리자</span>
           <span className={styles.stamp}>
             {resource.status === 'ok' ? `조회 ${fmtStamp(resource.data.generated_at)}` : '조회 시각 —'}
           </span>
@@ -609,6 +610,7 @@ function AdminConsole({ onForbidden }: { onForbidden: () => void }) {
       <nav className={styles.sectionLinks} aria-label="운영 현황 섹션">
         <a className={`btn ${styles.touch}`} href="#admin-users-title">회원 바로가기</a>
         <a className={`btn ${styles.touch}`} href="#admin-feeds-title">공개 피드 바로가기</a>
+        <a className={`btn ${styles.touch}`} href="#ranked-reel-review">릴스 검수 바로가기</a>
       </nav>
 
       {resource.status === 'loading' && (
@@ -623,6 +625,7 @@ function AdminConsole({ onForbidden }: { onForbidden: () => void }) {
       )}
       {resource.status === 'ok' && <Overview overview={resource.data} />}
 
+      <RankedReelReview refreshKey={refreshKey} />
       <Users refreshKey={refreshKey} onForbidden={onForbidden} />
       <Feeds refreshKey={refreshKey} onForbidden={onForbidden} />
     </div>

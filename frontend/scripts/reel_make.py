@@ -5,7 +5,7 @@
 
 draft는 작업 폴더(.reel-work/<id>/)에만 쓴다. 피드에 넣는 것은 사람이 결과를 보고 install로 한다.
 필요: gh(로그인), git, node, ffmpeg, agy, Pillow·fontTools·requests·msgpack, Fish Audio 키(FISH_API_KEY 또는 backend/.env),
-목소리 참조(.reel-voice/voice.json), 운영 판정 엔진(backend/native — 없으면 Docker node:22로 실행).
+목소리 참조(.reel-voice/voice.json), 이 OS용 운영 판정 엔진(backend/native — cd backend && npm run build:engine).
 """
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def say(message: str) -> None:
 
 
 def child_env() -> dict[str, str]:
-    """자식 프로세스(gh·git·agy·docker·ffmpeg)에는 더빙 키를 넘기지 않는다."""
+    """자식 프로세스(gh·git·agy·node·ffmpeg)에는 더빙 키를 넘기지 않는다."""
     return {k: v for k, v in os.environ.items() if k != 'FISH_API_KEY'}
 
 
@@ -715,15 +715,12 @@ def stage_security(work: Path, args: argparse.Namespace) -> None:
     checked_at = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     save(work / 'sec-input.json', {'fullName': source['fullName'], 'meta': source['meta'], 'releaseAssets': source['releaseAssets'],
                                     'readme': (work / 'source' / source['readme']).read_text('utf8', errors='replace')})
-    script = 'frontend/scripts/reel_security.mjs'
-    result = run('node', script, work / 'sec-input.json', cwd=ROOT, check=False) if shutil.which('node') else None
-    if result is None or result.returncode != 0:
-        if not shutil.which('docker'):
-            raise Stop('운영 판정 엔진을 실행하지 못했어요(네이티브 모듈이 이 OS용이 아니고 docker도 없음).')
-        result = run('docker', 'run', '--rm', '--network', 'none', '-v', f'{ROOT.as_posix()}:/app:ro', '-v', f'{work.resolve().as_posix()}:/work:ro',
-                     '-w', '/app', 'node:22-bookworm-slim', 'node', script, '/work/sec-input.json', check=False, timeout=300)
-        if result.returncode != 0:
-            raise Stop('운영 판정 엔진 실행 실패(Docker가 켜져 있는지, backend/native가 빌드됐는지 확인):\n' + (result.stderr or '')[-400:])
+    if not shutil.which('node'):
+        raise Stop('운영 판정에는 node가 필요해요.')
+    result = run('node', 'frontend/scripts/reel_security.mjs', work / 'sec-input.json', cwd=ROOT, check=False)
+    if result.returncode != 0:
+        raise Stop('운영 판정 엔진을 실행하지 못했어요. 이 OS용 엔진을 빌드하세요: cd backend && npm run build:engine\n'
+                   + (result.stderr or '')[-400:])
     verdict = {**json.loads(result.stdout.strip().splitlines()[-1]), 'checkedAt': checked_at}
     if verdict['verdict'] != 'clean' or verdict['releaseLure'] or verdict.get('baitLink'):
         # 걸린 판정은 통과 기록(security.json)으로 남기지 않는다 — 다시 실행해도 이 단계에서 멈추게.
@@ -801,7 +798,8 @@ def stage_draft(work: Path, args: argparse.Namespace) -> None:
     source = load(work / 'source.json')
     brief = (HERE / 'reel_brief.md').read_text('utf8').replace('{REPO}', source['fullName']).replace('{COMMIT}', source['commit'])
     feedback = ''
-    for attempt in (1, 2):
+    attempts = 1 if getattr(args, 'single_attempt', False) else 2
+    for attempt in range(1, attempts + 1):
         say(f'  초안 쓰는 중(agy {args.model}, {attempt}차)…')
         raw, draft = ask_agy(brief + feedback, work / 'source', args.model)
         save(work / f'agy-{attempt}.json', raw)
@@ -812,7 +810,7 @@ def stage_draft(work: Path, args: argparse.Namespace) -> None:
                                        'fonts': {k: str(v) for k, v in (fonts or DEFAULT_FONTS).items()}})
             say(f'  초안 통과(경고 {len(warnings)}건)')
             return
-        say(f'  점검 오류 {len(errors)}건' + (' → 다시 쓰게 해요' if attempt == 1 else ''))
+        say(f'  점검 오류 {len(errors)}건' + (' → 다시 쓰게 해요' if attempt < attempts else ''))
         feedback = '\n\n# 앞선 초안의 오류 — 모두 고쳐서 전체 JSON을 다시 낸다\n' + '\n'.join(f'- {e}' for e in errors) \
             + '\n\n앞선 초안:\n' + json.dumps(draft, ensure_ascii=False)
     raise Stop('초안이 점검을 통과하지 못했어요(더빙 전에 멈춤):\n' + '\n'.join(f'  - {e}' for e in errors))
@@ -1132,6 +1130,7 @@ def main(argv: list[str] | None = None) -> int:
     draft.add_argument('--id', help='편 id(기본: 저장소 이름 소문자)')
     draft.add_argument('--from', dest='from_stage', choices=STAGES, help='이 단계부터 다시 실행')
     draft.add_argument('--model', default=os.environ.get('REEL_DRAFT_MODEL', 'gemini-4-neon-high'), help='초안 모델(agy)')
+    draft.add_argument('--single-attempt', action='store_true', help='대본 점검 실패 시 모델을 다시 호출하지 않음(예약 제작용)')
     draft.add_argument('--license', help='직접 확인한 SPDX 식(GitHub가 판별 못 할 때)')
     draft.add_argument('--license-basis', help='--license의 근거')
     draft.add_argument('--work', help='작업 폴더(기본 .reel-work)')
