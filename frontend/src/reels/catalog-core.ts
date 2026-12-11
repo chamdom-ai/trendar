@@ -1,8 +1,25 @@
 // 색인을 만드는 순수 함수. import.meta.glob이 없는 node 테스트에서도 읽는다.
+type Repo = { id?: number; owner: string; name: string };
+
+// 같은 저장소의 기존 편과 직접 링크는 유지하고, 추가된 급상승 편만 앞에 놓는다.
+export function rankedFirst<T extends { repo: Repo }>(bundled: T[], ranked: T[]): T[] {
+  if (!ranked.length) return bundled;
+  const key = (repo: Repo) => `${repo.owner}/${repo.name}`.toLowerCase();
+  const ids = new Set(bundled.map(r => r.repo.id));
+  const names = new Set(bundled.map(r => key(r.repo)));
+  const additions = ranked.filter(({ repo }) => {
+    const name = key(repo);
+    if ((repo.id !== undefined && ids.has(repo.id)) || names.has(name)) return false;
+    ids.add(repo.id);
+    names.add(name);
+    return true;
+  });
+  return additions.length ? additions.concat(bundled) : bundled;
+}
+
 export interface CatalogEntry {
   id: string;
-  owner: string;
-  name: string;
+  repo: Repo;
   poster?: string;
   position: number;
 }
@@ -16,7 +33,7 @@ export interface CatalogRow {
 }
 
 const folderOf = (path: string) => path.split('/')[2];
-const isRepo = (r: unknown): r is { owner: string; name: string } =>
+const isRepo = (r: unknown): r is Repo =>
   typeof r === 'object' && r !== null && typeof (r as { owner?: unknown }).owner === 'string' && typeof (r as { name?: unknown }).name === 'string';
 
 // 검수 상태가 approved인 편만, 피드와 같은 순서(position → id). 게이트의 다른 검사는 다시 하지 않는다 —
@@ -25,12 +42,12 @@ export function buildCatalog(rows: CatalogRow[], poster: Record<string, string>)
   const posterOf = new Map(Object.entries(poster).map(([path, url]) => [folderOf(path), url]));
   return rows
     .flatMap((row): CatalogEntry[] => (row.status === 'approved' && isRepo(row.repo)
-      ? [{ id: row.folder, owner: row.repo.owner, name: row.repo.name, poster: posterOf.get(row.folder), position: typeof row.position === 'number' ? row.position : Number.MAX_SAFE_INTEGER }]
+      ? [{ id: row.folder, repo: row.repo, poster: posterOf.get(row.folder), position: typeof row.position === 'number' ? row.position : Number.MAX_SAFE_INTEGER }]
       : []))
     .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
 }
 
 export function makeLookup(entries: CatalogEntry[]): (fullName: string) => string | undefined {
-  const byName = new Map(entries.map((e) => [`${e.owner}/${e.name}`.toLowerCase(), e.id]));
+  const byName = new Map(entries.map((e) => [`${e.repo.owner}/${e.repo.name}`.toLowerCase(), e.id]));
   return (fullName) => byName.get(fullName.trim().toLowerCase());
 }

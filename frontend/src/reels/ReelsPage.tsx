@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { feed } from './content';
+import { rankedFirst } from './catalog-core';
 import { refreshRankedFeed, useRankedFeed } from './ranked-feed';
 import { attachReelController } from './controller';
 import type { ArtifactRow, LongBlock, Reel } from './gate';
@@ -158,22 +159,19 @@ function startIndex(reels: Reel[], pathname: string) {
 
 export default function ReelsPage() {
   const ranked = useRankedFeed();
-  const reels = useMemo(() => {
-    if (!ranked.reels.length) return feed.shown;
-    const ids = new Set(feed.shown.map(r => r.repo.id));
-    const names = new Set(feed.shown.map(r => `${r.repo.owner}/${r.repo.name}`.toLowerCase()));
-    return [...feed.shown, ...ranked.reels.filter(r => !ids.has(r.repo.id) && !names.has(`${r.repo.owner}/${r.repo.name}`.toLowerCase()))];
-  }, [ranked.reels]);
+  const reels = useMemo(() => rankedFirst(feed.shown, ranked.reels), [ranked.reels]);
   const location = useLocation();
-  const target = /^\/reels\/(ranked-\d+)\/?$/.exec(location.pathname)?.[1];
+  const path = location.pathname;
+  const bundledLink = feed.shown.some(r => path === `/reels/${r.id}` || path === `/reels/${r.id}/`);
   const [resolved, setResolved] = useState('');
   useEffect(() => {
-    if (!target) return;
+    if (bundledLink) return;
     let active = true;
-    void refreshRankedFeed().then(() => { if (active) setResolved(target); });
+    void refreshRankedFeed().then(() => { if (active) setResolved(path); });
     return () => { active = false; };
-  }, [target]);
-  if (target && (!ranked.ready || (target !== resolved && !reels.some(r => r.id === target)))) {
+  }, [path, bundledLink]);
+  // 목록을 받기 전 기존 첫 편의 URL을 고정하면 급상승 편이 도착해도 그 편에 머문다.
+  if (!bundledLink && resolved !== path) {
     return <div className="reels-root" lang="ko"><p className="empty" role="status">릴스를 불러오는 중…</p></div>;
   }
   return <ReelDeck reels={reels} />;

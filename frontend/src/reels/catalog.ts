@@ -1,5 +1,5 @@
 import rows from 'virtual:reels-catalog';
-import { buildCatalog, makeLookup } from './catalog-core';
+import { buildCatalog, makeLookup, rankedFirst } from './catalog-core';
 import { useRankedFeed } from './ranked-feed';
 import type { Reel } from './gate';
 
@@ -17,7 +17,7 @@ export function useReelCatalog(enabled: boolean) {
   if (!enabled || !reels.length) return bundled;
   let result = cache.get(reels);
   if (!result) {
-    const entries = [...manual, ...reels.filter(r => !bundled.lookup(`${r.repo.owner}/${r.repo.name}`)).map(r => ({id:r.id, owner:r.repo.owner, name:r.repo.name, position:r.position, poster:r.poster}))];
+    const entries = rankedFirst(manual, reels.map(({id, repo, position, poster}) => ({id, repo, position, poster})));
     result = { entries, lookup: makeLookup(entries) };
     cache.set(reels, result);
   }

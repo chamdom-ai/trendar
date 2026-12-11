@@ -8,7 +8,10 @@ let request: Promise<void> | undefined;
 const getState = () => state;
 const ignore = () => () => {};
 export function acceptedRanked(items: ReelSource[]): Reel[] {
-  return screen(items).shown.filter(r => r.id === `ranked-${r.repo.id}` && r.video === `/api/reel-queue/media/${r.repo.id}/video.mp4` && r.poster === `/api/reel-queue/media/${r.repo.id}/poster.webp`);
+  const created = (r: Reel) => r.voice?.generatedAt || r.review.reviewedAt || '';
+  return screen(items).shown
+    .filter(r => r.id === `ranked-${r.repo.id}` && r.video === `/api/reel-queue/media/${r.repo.id}/video.mp4` && r.poster === `/api/reel-queue/media/${r.repo.id}/poster.webp`)
+    .sort((a, b) => created(b).localeCompare(created(a)) || b.repo.id - a.repo.id);
 }
 export function refreshRankedFeed() {
   if (!request) request = (async () => {
