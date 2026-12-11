@@ -263,6 +263,24 @@ class WorkerFlowTests(unittest.TestCase):
                     rm.stage_draft(self.root, args)
                 self.assertEqual(ask.call_count, expected)
 
+    def test_expanded_window_obeys_server_baseline_until_reentry(self) -> None:
+        rows = [{'id': i, 'fullName': f'acme/r{i}'} for i in range(1, 51)]
+        selections = []
+        def observe(hour, current, **extra):
+            self.server.snapshot = {'at': f'2026-12-09T{hour}:00:00Z', 'rows': current, **extra}
+            return wrk.run_once(self._config(), evidence_runner=lambda _, data: selections.append(data) or {'eligible': []})
+        for bad in ({}, {'baselineIds': None}, {'baselineIds': [51]}, {'baselineIds': [True]}, {'baselineIds': [1, 1]}):
+            with self.assertRaises(wrk.WorkerError):
+                observe('00', rows, **bad)
+        with self.assertRaises(wrk.WorkerError):
+            observe('00', rows + [{'id': 51, 'fullName': 'acme/overflow'}], baselineIds=[])
+        observe('06', rows, baselineIds=list(range(1, 51)))
+        observe('12', rows[:-1], baselineIds=list(range(1, 50)))
+        self.assertEqual(selections, [])
+        observe('18', rows, baselineIds=list(range(1, 50)))
+        self.assertEqual(selections[0]['limit'], 50)
+        self.assertEqual(set(range(1, 51)) - set(selections[0]['knownIds']), {50})
+
     def test_first_observation_does_not_create_until_exit_and_reentry(self) -> None:
         self.db = self.root / 'new-ledger.sqlite'
         a = {'id': 71, 'fullName': 'acme/initial'}

@@ -829,8 +829,14 @@ def _run_locked(
 
     snap_at = str(snapshot['at'])
     rows = snapshot['rows']
-    if len(rows) > 8 or any(not isinstance(r, dict) or type(r.get('id')) is not int or r['id'] <= 0 or not isinstance(r.get('fullName'), str) for r in rows) or len({r['id'] for r in rows}) != len(rows):
+    if len(rows) > 50 or any(not isinstance(r, dict) or type(r.get('id')) is not int or r['id'] <= 0 or not isinstance(r.get('fullName'), str) for r in rows):
         raise WorkerError('올바르지 않은 순위 스냅샷입니다.')
+    row_ids = {r['id'] for r in rows}
+    baseline = snapshot.get('baselineIds', [] if len(rows) <= 8 else None)
+    if (len(row_ids) != len(rows) or not isinstance(baseline, list)
+            or any(type(i) is not int or i not in row_ids for i in baseline)
+            or len(set(baseline)) != len(baseline)):
+        raise WorkerError('순위 스냅샷의 ID 또는 기준선이 올바르지 않습니다.')
     summary['snapshotAt'] = snap_at
     if not ledger.record_snapshot(snap_at, rows, now_fn()):
         summary['status'] = 'stale_snapshot'
@@ -860,7 +866,7 @@ def _run_locked(
     manual_ids, manual_repos = read_manual_content(config.content_dir)
     local_ids, local_trees = ledger.known_dedupe()
     server_known = {int(x) for x in (snapshot.get('known') or []) if isinstance(x, int)}
-    known_ids = sorted(local_ids | server_known | ledger.baseline_members())
+    known_ids = sorted(local_ids | server_known | ledger.baseline_members() | set(baseline))
     if not any(r['id'] not in known_ids and r['id'] not in manual_ids for r in rows):
         summary['status'] = 'no_candidates'
         return summary
@@ -869,7 +875,7 @@ def _run_locked(
         'select',
         {
             'rows': rows,
-            'limit': max(1, len(rows)) if rows else 8,
+            'limit': len(rows),
             'manualIds': sorted(manual_ids),
             'manualRepos': sorted(manual_repos),
             'knownIds': known_ids,

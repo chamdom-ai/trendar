@@ -8,7 +8,7 @@ import { publicRisingConfig, risingWindowDays, searchIntervalMs } from '../utils
 import { rankRising } from '../services/rising-score.js';
 import { createReadmeScanner } from '../services/readme-scan.js';
 import * as securityModel from '../models/security.model.js';
-import { configuredRankedReels } from '../services/ranked-reel-store.js';
+import { configuredRankedReels, REEL_RANK_LIMIT } from '../services/ranked-reel-store.js';
 import { normalizeRepo } from './transform.js';
 import { buildPublicSearchQuery, searchPublicRepos, createPacer } from './public-extract.js';
 
@@ -136,11 +136,11 @@ export function createPublicCollector({
     for (const feedId of feedIdList) {
       try {
         const candidates = await model.feedCandidates(feedId, { windowDays });
-        const rows = rankRising(candidates, { ...risingConfig, limit: 50 }, new Date(now()));
+        const rows = rankRising(candidates, { ...risingConfig, limit: REEL_RANK_LIMIT }, new Date(now()));
         await model.insertRankHistory(feedId, capturedAt, rows);
         result.ranks_recorded += rows.length;
         if (feedId === allId && recordReelSnapshot) {
-          await recordReelSnapshot({ at: capturedAt, rows: rows.slice(0, 8).map(r => ({id: Number(r.github_id), fullName: r.full_name})) }, scanTargets);
+          await recordReelSnapshot({ at: capturedAt, rows: rows.map(r => ({id: Number(r.github_id), fullName: r.full_name})) }, scanTargets);
         }
       } catch (error) {
         logFailure(log, `rank feed=${feedId}`, error, token);

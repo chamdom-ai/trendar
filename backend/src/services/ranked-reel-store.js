@@ -3,6 +3,8 @@ import { mkdirSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+export const REEL_RANK_LIMIT = 50;
+const LEGACY_RANK_LIMIT = 8;
 const HOURS = 3600000;
 const SCHEDULE = 6 * HOURS;
 const HIDE_AFTER = 336 * HOURS;
@@ -28,12 +30,17 @@ export class RankedReelStore {
   latest() { return this.db.prepare('SELECT at, rows FROM observation WHERE singleton=1').get(); }
   recordSnapshot({ at, rows }, targets = new Map()) {
     const time = new Date(at).getTime();
-    if (!Number.isFinite(time) || !Array.isArray(rows) || rows.length > 8 || rows.some(r => !Number.isSafeInteger(r?.id) || r.id < 1 || !names.test(r.fullName)) || new Set(rows.map(r => r.id)).size !== rows.length) throw fault(400, '순위 성공본이 올바르지 않습니다.');
+    if (!Number.isFinite(time) || !Array.isArray(rows) || rows.length > REEL_RANK_LIMIT || rows.some(r => !Number.isSafeInteger(r?.id) || r.id < 1 || !names.test(r.fullName)) || new Set(rows.map(r => r.id)).size !== rows.length) throw fault(400, '순위 성공본이 올바르지 않습니다.');
     return this.transaction(() => {
       const prev = this.latest();
       if (prev && prev.at >= time) return false;
       const before = new Map((prev ? JSON.parse(prev.rows) : []).map(r => [r.id, r]));
-      const current = rows.map(({ id, fullName }) => ({ id, fullName, entered: before.has(id) ? before.get(id).entered : Boolean(prev) }));
+      const expanding = this.db.prepare('PRAGMA user_version').get().user_version === 0;
+      const current = rows.map(({ id, fullName }, index) => ({
+        id, fullName,
+        entered: before.get(id)?.entered ?? (Boolean(prev) && (!expanding || index < LEGACY_RANK_LIMIT)),
+      }));
+      if (expanding) this.db.exec('PRAGMA user_version = 1');
       const ids = JSON.stringify(rows.map(r => r.id));
       const update=this.db.prepare('INSERT OR REPLACE INTO observed_push(id,pushed) VALUES(?,?)');
       const watched=new Set([...rows.map(r=>r.id), ...this.db.prepare('SELECT id FROM draft').all().map(r=>r.id)]);
@@ -53,8 +60,10 @@ export class RankedReelStore {
   snapshot() {
     const prev = this.latest();
     if (!prev) return null;
-    const rows = JSON.parse(prev.rows).map(({id, fullName}) => ({id, fullName}));
-    return { at: new Date(prev.at).toISOString(), rows, known: this.db.prepare('SELECT id FROM draft').all().map(r => r.id), recheck: this.db.prepare("SELECT id,head AS 'commit',digest FROM draft WHERE decision='approved' AND rights=1 AND hidden=1 AND absent IS NULL").all() };
+    const current = JSON.parse(prev.rows);
+    const rows = current.map(({id, fullName}) => ({id, fullName}));
+    const baselineIds = current.filter(r => !r.entered).map(r => r.id);
+    return { at: new Date(prev.at).toISOString(), rows, baselineIds, known: this.db.prepare('SELECT id FROM draft').all().map(r => r.id), recheck: this.db.prepare("SELECT id,head AS 'commit',digest FROM draft WHERE decision='approved' AND rights=1 AND hidden=1 AND absent IS NULL").all() };
   }
   submit({ id, name, digest, head, record, report, video, poster }) {
     return this.transaction(() => {

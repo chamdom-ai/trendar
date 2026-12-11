@@ -74,6 +74,16 @@ test('릴스는 all/all의 순위 기록 성공 후에만 정상 빈 성공본�
   assert.equal(seen.length, 1);
 });
 
+test('릴스는 전체 피드에서만 50위까지 순서대로 받는다', async () => {
+  const seen = [];
+  const { runner } = fixture({
+    candidates: feed => Array.from({length: 51}, (_, i) => candidate(feed * 100 + i, 2000 - i)),
+    deps: { recordReelSnapshot: snapshot => seen.push(snapshot.rows.map(r => r.id)) },
+  });
+  await runner.runPublicCollection();
+  assert.deepEqual(seen, [Array.from({length: 50}, (_, i) => 100 + i)]);
+});
+
 test('공개 수집: 기본 33개 피드를 설정 순서대로 검색하고 시작 간격은 2100ms 이상이다', async () => {
   const { runner, calls } = fixture({ feeds: FEEDS });
   const result = await runner.runPublicCollection();
