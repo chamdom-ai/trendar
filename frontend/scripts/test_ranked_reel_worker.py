@@ -281,6 +281,20 @@ class WorkerFlowTests(unittest.TestCase):
         self.assertEqual(selections[0]['limit'], 50)
         self.assertEqual(set(range(1, 51)) - set(selections[0]['knownIds']), {50})
 
+    def test_contract_downgrade_and_missed_exit(self) -> None:
+        self.db = self.root / 'first.sqlite'
+        row = {'id': 9, 'fullName': 'acme/r9'}
+        calls = []
+        def observe(hour, **fields):
+            self.server.snapshot = {'at': f'2026-12-09T{hour}:00:00Z', 'rows': [row], **fields}
+            return wrk.run_once(self._config(), evidence_runner=lambda _, data: calls.append(data) or {'eligible': []})
+        observe('06', baselineIds=[9])
+        with self.assertRaises(wrk.WorkerError):
+            observe('06')
+        self.assertEqual(calls, [])
+        observe('18', baselineIds=[])
+        self.assertNotIn(9, calls[0]['knownIds'])
+
     def test_first_observation_does_not_create_until_exit_and_reentry(self) -> None:
         self.db = self.root / 'new-ledger.sqlite'
         a = {'id': 71, 'fullName': 'acme/initial'}

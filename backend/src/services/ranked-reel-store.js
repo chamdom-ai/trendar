@@ -34,13 +34,20 @@ export class RankedReelStore {
     return this.transaction(() => {
       const prev = this.latest();
       if (prev && prev.at >= time) return false;
-      const before = new Map((prev ? JSON.parse(prev.rows) : []).map(r => [r.id, r]));
-      const expanding = this.db.prepare('PRAGMA user_version').get().user_version === 0;
+      const previousRows = prev ? JSON.parse(prev.rows) : [];
+      const before = new Map(previousRows.map(r => [r.id, r]));
+      const version = this.db.prepare('PRAGMA user_version').get().user_version;
+      // Legacy writers replace the observation without a width marker, even after an upgrade.
+      const expanding = previousRows.length
+        ? version !== 1 || previousRows[0].windowSize !== REEL_RANK_LIMIT
+        : version !== 2;
       const current = rows.map(({ id, fullName }, index) => ({
         id, fullName,
         entered: before.get(id)?.entered ?? (Boolean(prev) && (!expanding || index < LEGACY_RANK_LIMIT)),
       }));
-      if (expanding) this.db.exec('PRAGMA user_version = 1');
+      if (current.length) current[0].windowSize = REEL_RANK_LIMIT;
+      const nextVersion = current.length ? 1 : 2;
+      if (version !== nextVersion) this.db.exec(`PRAGMA user_version = ${nextVersion}`);
       const ids = JSON.stringify(rows.map(r => r.id));
       const update=this.db.prepare('INSERT OR REPLACE INTO observed_push(id,pushed) VALUES(?,?)');
       const watched=new Set([...rows.map(r=>r.id), ...this.db.prepare('SELECT id FROM draft').all().map(r=>r.id)]);

@@ -27,6 +27,22 @@ test('이전 8위 원장의 첫 확대는 신규 하위권만 기준선으로 �
   assert.equal(submit(restarted, 8), false);
 });
 
+test('구 writer의 8행 또는 빈 성공본은 50행 기준선이 아니다', t => {
+  const s = setup(t).store;
+  const rows = Array.from({length: 50}, (_, i) => ({id: i+1, fullName: `example/r${i+1}`}));
+  const lower = rows.slice(8).map(r => r.id);
+  s.recordSnapshot({at: 0, rows});
+  for (const [hour, legacy] of [[1, rows.slice(0, 8)], [3, []]]) {
+    s.db.prepare('UPDATE observation SET at=?,rows=? WHERE singleton=1')
+      .run(hour*H, JSON.stringify(legacy.map(r => ({...r, entered: false}))));
+    s.recordSnapshot({at: (hour+1)*H, rows});
+    const observed = s.snapshot();
+    assert.deepEqual(observed.baselineIds.filter(id => id > 8), lower);
+    assert.deepEqual(observed.rows, rows);
+    assert.throws(() => s.submit({...draft, id: 50, name: rows[49].fullName}), {status: 409});
+  }
+});
+
 test('빈 확대 성공본 이후 50위는 신규이며 기존 편의 이탈 기산을 취소한다', t => {
   const s = setup(t).store;
   s.db.prepare('INSERT INTO observation VALUES (1,?,?)').run(0, '[]');

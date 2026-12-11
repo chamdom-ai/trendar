@@ -316,7 +316,8 @@ class WorkerLedger:
         finally:
             conn.close()
 
-    def record_snapshot(self, snapshot_at: str, rows: list[dict[str, Any]], now: dt.datetime) -> bool:
+    def record_snapshot(self, snapshot_at: str, rows: list[dict[str, Any]], now: dt.datetime,
+                        server_baseline: list[int] | None = None) -> bool:
         """최신 성공 스냅샷만 기록한다. 과거 시각 스냅샷이면 False."""
         conn = self._connect()
         try:
@@ -326,6 +327,9 @@ class WorkerLedger:
             if latest and snapshot_at < latest:
                 conn.execute('ROLLBACK')
                 return False
+            has_server_baseline = conn.execute('PRAGMA user_version').fetchone()[0] == 1
+            if has_server_baseline and server_baseline is None:
+                raise WorkerError('이전에 관측한 서버 기준선 계약이 누락되었습니다.')
             top_ids = [int(r['id']) for r in rows if isinstance(r, dict) and isinstance(r.get('id'), int)]
             if latest is None:
                 conn.executemany('INSERT INTO baseline_members VALUES (?)', ((i,) for i in top_ids))
@@ -335,6 +339,12 @@ class WorkerLedger:
                     raise WorkerError('같은 시각의 순위 성공본이 바뀌었습니다.')
             else:
                 conn.execute('DELETE FROM baseline_members WHERE repo_id NOT IN (SELECT value FROM json_each(?))', (json.dumps(top_ids),))
+            if server_baseline is not None:
+                if not has_server_baseline:
+                    conn.execute('PRAGMA user_version = 1')
+                # These IDs are excluded by the server until an observed exit, even if the PC misses it.
+                conn.execute('DELETE FROM baseline_members WHERE repo_id IN (SELECT value FROM json_each(?))',
+                             (json.dumps(server_baseline),))
             conn.execute(
                 """
                 INSERT INTO observed_snapshots(snapshot_at, observed_at, top_ids_json, rows_json)
@@ -838,7 +848,7 @@ def _run_locked(
             or len(set(baseline)) != len(baseline)):
         raise WorkerError('순위 스냅샷의 ID 또는 기준선이 올바르지 않습니다.')
     summary['snapshotAt'] = snap_at
-    if not ledger.record_snapshot(snap_at, rows, now_fn()):
+    if not ledger.record_snapshot(snap_at, rows, now_fn(), snapshot.get('baselineIds')):
         summary['status'] = 'stale_snapshot'
         return summary
 
