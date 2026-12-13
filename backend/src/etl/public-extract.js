@@ -2,8 +2,9 @@ export function buildPublicSearchQuery(feed, { createdAfter, minStars }) {
   return `is:public ${feed.query} created:>${createdAfter} stars:>=${minStars}`.replace(/\s+/g, ' ').trim();
 }
 
-export async function searchPublicRepos(octokit, q) {
+export async function searchPublicRepos(octokit, q, onPage) {
   const { data } = await octokit.rest.search.repos({ q, sort: 'stars', order: 'desc', per_page: 100 });
+  onPage?.(data);
   return data.items;
 }
 

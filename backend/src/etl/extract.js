@@ -5,7 +5,7 @@ export function perPage() {
   return Math.min(Number(process.env.ETL_PER_QUERY) || 100, 100);
 }
 
-export async function extractRepos(wq, octokit, { minStars, createdAfter } = {}) {
+export async function extractRepos(wq, octokit, { minStars, createdAfter, onIncomplete } = {}) {
   const effectiveMinStars = minStars === undefined ? DEFAULT_MIN_STARS : minStars;
   let q = wq.query_type === 'topic'
     ? `topic:${wq.query}`
@@ -13,5 +13,6 @@ export async function extractRepos(wq, octokit, { minStars, createdAfter } = {})
   if (createdAfter) q += ` created:>${createdAfter}`;
   if (effectiveMinStars > 0) q += ` stars:>=${effectiveMinStars}`;
   const res = await octokit.rest.search.repos({ q, sort: 'stars', order: 'desc', per_page: perPage() });
+  if (res.data.incomplete_results) onIncomplete?.();
   return res.data.items;
 }

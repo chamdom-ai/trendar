@@ -82,7 +82,9 @@ test('runPipelineAllUsers: A의 401은 A만 무효화하고 B 수집은 격리�
 
   const res = await runner.runPipelineAllUsers();
 
-  assert.deepEqual(res, { users_total: 2, users_ok: 1, users_failed: 1 });
+  assert.deepEqual(res, {
+    users_total: 2, users_ok: 1, users_partial: 0, users_failed: 1, notifications_suppressed: 1,
+  });
   assert.deepEqual(users.calls.setTokenInvalid, [1], 'A만 setTokenInvalid');
   const a = users.calls.updateEtlResult.find((c) => c.id === 1);
   const b = users.calls.updateEtlResult.find((c) => c.id === 2);

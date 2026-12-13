@@ -6,6 +6,13 @@ import { rankRising } from '../src/services/rising-score.js';
 import { buildPublicSearchQuery, searchPublicRepos, createPacer } from '../src/etl/public-extract.js';
 import { normalizeRepo } from '../src/etl/transform.js';
 import { allFeeds, feedKey } from '../src/config/public-feeds.js';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runShadow } from '../src/discovery/runtime.js';
+import { openStore } from '../src/discovery/store.js';
+import { setTimeout as delay } from 'node:timers/promises';
+import { Octokit } from '@octokit/rest';
 
 const NOW = Date.parse('2026-10-19T10:00:00Z');
 const FEEDS = allFeeds({});
@@ -64,6 +71,170 @@ function fixture(overrides = {}) {
 function modelCalls(calls, method) {
   return calls.model.filter((call) => call.method === method).map((call) => call.args);
 }
+
+test('수집기→비교 원장: 복구된 추가 검색과 401 중단을 모두 기록하며 원본은 별도다', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'trendar-collector-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const options = { directory, verdicts: async () => new Map() };
+  let attempts = 0;
+  const deps = {
+    shadow: input => runShadow(input, options),
+    createOctokit: () => ({ rest: { search: { repos: async () => {
+      attempts++;
+      if (attempts === 8) throw Object.assign(new Error('invalid'), { status: 401 });
+      return { data: { total_count: 0, items: [], incomplete_results: attempts === 2 } };
+    } } } }),
+  };
+  const first = fixture({ feeds: FEEDS.slice(0, 1), deps });
+  const result = await first.runner.runPublicCollection();
+  assert.equal(result.feeds_ok, 1);
+  assert.equal(result.snapshots_inserted, 0);
+  assert.equal(attempts, 7);
+  const second = fixture({ deps: { ...deps, now: () => new Date(+new Date(NOW) + 21600000) } });
+  assert.equal((await second.runner.runPublicCollection()).aborted, true);
+  assert.equal(attempts, 8);
+  const db = openStore(directory, { readOnly: true });
+  const report = db.report();
+  db.close();
+  assert.equal(report.incomplete, 1);
+  assert.equal(report.complete, 1);
+  assert.equal(report.latest.complete, false);
+  assert.deepEqual(report.calls, { baselineSearch: 2, search: 6, lookup: 0, commits: 0 });
+  assert.deepEqual(report.issues[0].codes, ['retry:incomplete:age1:1']);
+  assert.deepEqual(report.issues[1].codes, ['blocked:all:all', 'blocked:baseline']);
+});
+
+test('Octokit cancels each delayed shadow request independently and releases the collector for the next run', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'trendar-timeout-'));
+  const store = openStore(directory);
+  t.after(() => {
+    store.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  const interval = 6 * 3600000;
+  store.save({
+    at: NOW - interval, complete: true, baseline: [{ id: 7, name: 'octo/repo-7', stars: 100 }],
+    analysis: { ranked: [], review: [] }, observations: [],
+  });
+
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  const deadlines = [];
+  t.mock.method(AbortSignal, 'timeout', ms => {
+    deadlines.push(ms);
+    return timeout(5);
+  });
+  let at = NOW;
+  const signals = new Set();
+  const cancelled = [];
+  const client = new Octokit({ request: { fetch: async (url, { signal }) => {
+    const path = new URL(url).pathname;
+    signals.add(signal);
+    if (at === NOW && !cancelled.includes(path)) {
+      try {
+        await delay(500, null, { signal });
+      } catch (error) {
+        if (signal?.aborted) cancelled.push(path);
+        throw error;
+      }
+    }
+    if (path === '/search/repositories') return Response.json({ items: [], total_count: 0 });
+    if (path.endsWith('/commits')) return Response.json([]);
+    return Response.json(rawItem(7));
+  } } });
+  const { runner } = fixture({
+    feeds: FEEDS.slice(0, 1), search: () => [rawItem(8)],
+    deps: {
+      now: () => new Date(at),
+      shadow: input => runShadow({ ...input, octokit: client }, { directory, verdicts: async () => new Map() }),
+    },
+  });
+  assert.equal((await runner.runPublicCollection()).feeds_ok, 1);
+  assert.equal(runner.isPublicCollectionRunning(), false);
+  assert.deepEqual(cancelled, ['/search/repositories', '/repos/octo/repo-7', '/repos/octo/repo-8/commits']);
+  assert.equal(signals.size, 7);
+  assert.deepEqual(deadlines, Array(7).fill(10_000));
+  assert.equal(store.latest().complete, false);
+  assert.deepEqual(store.latest().issues, ['error:age1:1', 'error:lookup:7', 'error:sample:8']);
+
+  at += interval;
+  assert.equal((await runner.runPublicCollection()).feeds_ok, 1);
+  assert.equal(store.latest().at, at);
+  assert.equal(store.latest().complete, true);
+  assert.equal(runner.isPublicCollectionRunning(), false);
+});
+
+test('README 검사 내부에서 처리한 한도 오류도 추가 탐색을 막지만 기존 순위는 보존한다', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'trendar-scan-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  let observer, requests = 0;
+  const { runner } = fixture({
+    feeds: FEEDS.slice(0, 1),
+    deps: {
+      createOctokit: () => ({
+        hook: {
+          error: (_, fn) => { observer = fn; },
+          remove: (_, fn) => { if (fn === observer) observer = null; },
+        },
+        rest: { search: { repos: async () => {
+          requests++;
+          return { data: { items: [rawItem(33)], total_count: 1 } };
+        } } },
+      }),
+      scanRepos: async () => {
+        try { observer(Object.assign(new Error('limited'), { status: 429 })); }
+        catch (err) { if (err.status !== 429) throw err; }
+      },
+      shadow: input => runShadow(input, { directory, verdicts: async () => new Map() }),
+    },
+  });
+  assert.equal((await runner.runPublicCollection()).feeds_ok, 1);
+  assert.equal(observer, null);
+  assert.equal(requests, 1);
+  const db = openStore(directory, { readOnly: true });
+  const run = db.latest();
+  db.close();
+  assert.deepEqual(run.issues, ['blocked:scan-limit']);
+  assert.equal(run.complete, false);
+  assert.equal(run.calls.search, 0);
+});
+
+test('불완전 표시는 비교에만 전달하고 비교 오류는 기존 기록과 분리한다', async () => {
+  const order = [];
+  let input;
+  const { runner, calls } = fixture({
+    feeds: FEEDS.slice(0, 1),
+    deps: {
+      createOctokit: () => ({ rest: { search: { repos: async () => ({
+        data: { incomplete_results: true, items: [rawItem(55)], total_count: 300 },
+      }) } } }),
+      recordReelSnapshot: () => order.push('baseline'),
+      shadow: data => {
+        order.push('comparison');
+        input = data;
+        throw new Error('private failure details');
+      },
+    },
+  });
+  const result = await runner.runPublicCollection();
+  assert.deepEqual(order, ['baseline', 'comparison']);
+  assert.equal(result.snapshots_inserted, 1);
+  assert.equal(result.feeds_ok, 1);
+  assert.deepEqual(input.issues, ['incomplete:all:all']);
+  assert.equal(input.feeds[0].data.total_count, 300);
+  assert.equal(input.baselineSearch, 1);
+  assert.equal(JSON.stringify(calls.warnings).includes('private failure details'), false);
+});
+
+test('기준 순위 기록 실패 시 호출 수와 측정 중단 사유를 전달한다', async () => {
+  let comparison;
+  const { runner } = fixture({
+    insertRankHistory: async () => { throw new Error('unavailable'); },
+    deps: { shadow: data => { comparison = data; } },
+  });
+  await runner.runPublicCollection();
+  assert.equal(comparison.baselineSearch, 3);
+  assert.deepEqual(comparison.issues, ['blocked:baseline']);
+});
 
 test('릴스는 all/all의 순위 기록 성공 후에만 정상 빈 성공본도 받는다', async () => {
   const seen = [];

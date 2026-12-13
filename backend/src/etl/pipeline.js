@@ -13,6 +13,7 @@ import { createPacer } from './public-extract.js';
 import { createReadmeScanner } from '../services/readme-scan.js';
 import * as securityModel from '../models/security.model.js';
 import { notifyRising } from '../services/webhook-rising.js';
+import { comparePersonal } from '../discovery/personal.js';
 
 function baseMinStars() {
   return Number(process.env.ETL_MIN_STARS) || 0;
@@ -71,6 +72,7 @@ export function createEtlRunner(deps) {
     scanRepos,
     // 수집이 끝난 뒤 급상승 새 진입 알림을 대기열에 넣는다. 미주입 시 아무것도 하지 않는다.
     notifyRising,
+    compare,
   } = deps;
 
   const running = new Set();
@@ -79,7 +81,7 @@ export function createEtlRunner(deps) {
     return running.has(userId);
   }
 
-  async function runPipelineForUser(userId, { queryId } = {}) {
+  async function runPipelineForUser(userId, { queryId, batch, progress } = {}) {
     if (running.has(userId)) {
       throw preflightError(409, 'ETL_ALREADY_RUNNING', '이미 수집이 진행 중입니다.');
     }
@@ -108,6 +110,9 @@ export function createEtlRunner(deps) {
       const seen = new Set();
       const scanTargets = [];
       // 슬라이스별 스타 하한·created:> 하한이 다르다 (R1). 실행당 1회만 계산한다.
+      const matches = batch && compare ? new Map() : null;
+      let incomplete = false;
+      let successfulSlices = 0;
       const slices = buildSlices(new Date());
       const pacer = makePacer();
 
@@ -119,10 +124,15 @@ export function createEtlRunner(deps) {
               minStars: slice.minStars,
               createdAfter: slice.createdAfter,
               slice: slice.label,
+              onIncomplete: () => { incomplete = true; },
             });
             for (const item of raw) {
               const repo = normalizeRepo(item, wq.id, userId);
               if (!repo.github_id) continue;
+              if (matches && repo.stars >= slice.minStars) {
+                if (!matches.has(repo.github_id)) matches.set(repo.github_id, new Set());
+                matches.get(repo.github_id).add(wq.id);
+              }
               if (seen.has(repo.github_id)) continue; // 이미 적재된 레포 — 카운트 증가 없이 스킵 (R3.1/R3.2)
               if (repo.stars < slice.minStars) { result.repos_skipped++; continue; }
               const repoId = await upsertRepo(repo);
@@ -138,8 +148,11 @@ export function createEtlRunner(deps) {
               result.repos_upserted++;
               result.snapshots_inserted++;
             }
+            successfulSlices++;
+            if (progress) progress.hasData = true;
           } catch (e) {
             console.error(`[etl] user#${userId} query#${wq.id} [${slice.label}] 수집 실패:`, e);
+            if (progress && result.snapshots_inserted) progress.hasData = true;
             if (e.status === 401) {
               await users.setTokenInvalid(userId);
               await users.updateEtlResult(userId, { status: 'token_invalid', message: TOKEN_INVALID_MESSAGE });
@@ -165,8 +178,26 @@ export function createEtlRunner(deps) {
         ? `수집 조건 ${result.queries_processed}개를 처리하는 중 일부 항목을 수집하지 못했습니다.`
         : `수집 조건 ${result.queries_processed}개에서 프로젝트 ${result.repos_upserted}개를 수집했습니다.`;
       await users.updateEtlResult(userId, { status, message });
-      // 알림 오류는 수집 결과·상태를 바꾸지 않는다.
-      if (notifyRising) {
+      // 불완전 응답도 받은 항목은 저장하되 다음 정상 실행 전에 발신을 선점하지 않는다.
+      const suppressed = incomplete || result.errors.length > 0;
+      if (batch) {
+        if (suppressed) {
+          batch.notifications_suppressed++;
+          if (successfulSlices || seen.size) batch.users_partial++;
+          else batch.users_failed++;
+        } else {
+          batch.users_ok++;
+          if (matches) {
+            try {
+              const counts = await compare(userId, matches);
+              for (const key of Object.keys(batch.comparison)) batch.comparison[key] += counts[key];
+            } catch {
+              batch.comparison_failed++;
+            }
+          }
+        }
+      }
+      if (!suppressed && notifyRising) {
         try {
           await notifyRising(userId);
         } catch (e) {
@@ -181,19 +212,25 @@ export function createEtlRunner(deps) {
 
   async function runPipelineAllUsers() {
     const list = await users.findAllWithValidToken();
-    let users_ok = 0;
-    let users_failed = 0;
+    const batch = {
+      users_total: list.length, users_ok: 0, users_partial: 0, users_failed: 0, notifications_suppressed: 0,
+    };
+    if (compare) {
+      batch.comparison = { matches: 0, multi: 0, baseline: 0, proposed: 0, overlap: 0, movers: 0 };
+      batch.comparison_failed = 0;
+    }
     for (const u of list) {
+      const progress = { hasData: false };
       try {
-        const r = await runPipelineForUser(u.id);
-        users_ok++;
-        console.log(`[etl] user#${u.id} ${u.login}: ok — queries=${r.queries_processed} upserted=${r.repos_upserted} snapshots=${r.snapshots_inserted} skipped=${r.repos_skipped} errors=${r.errors.length}`);
+        await runPipelineForUser(u.id, { batch, progress });
       } catch (e) {
-        users_failed++;
+        if (progress.hasData) batch.users_partial++;
+        else batch.users_failed++;
+        batch.notifications_suppressed++;
         console.log(`[etl] user#${u.id} ${u.login}: failed — ${e.code || e.message}`);
       }
     }
-    return { users_total: list.length, users_ok, users_failed };
+    return batch;
   }
 
   return { runPipelineForUser, runPipelineAllUsers, isRunning };
@@ -211,6 +248,7 @@ export const { runPipelineForUser, runPipelineAllUsers, isRunning } = createEtlR
   makePacer: () => createPacer({ intervalMs: searchIntervalMs() }),
   scanRepos: createReadmeScanner({ model: securityModel }).scanRepos,
   notifyRising,
+  compare: process.env.DISCOVERY_SHADOW_DIR ? comparePersonal : null,
 });
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
