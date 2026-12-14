@@ -6,6 +6,8 @@ import styles from './AdminPage.module.css';
 const base = '/api/reel-queue/review';
 interface Item {
   id: number; digest: string; decision: 'pending' | 'approved'; record: ReelRecord;
+  automatic?: boolean;
+  clearance?: {scope:{license:string;provider:string;model:string;voice:string};ruleVersion:number;quality:{minScore:number;scenes:number;seconds:number};checkedAt:string};
   report: { repo: string; commit: string; warnings: string[]; doubts: string[]; sentences: {caption:string;speak?:string;file:string;lines:[number,number];quote:string}[] };
 }
 function Editor({item,onDone}:{item:Item;onDone:(message:string)=>void}) {
@@ -21,10 +23,13 @@ function Editor({item,onDone}:{item:Item;onDone:(message:string)=>void}) {
     } catch(e) {setError(e instanceof Error?e.message:'결정 저장 실패');} finally {setBusy(false);}
   }
   return <details className={styles.reviewItem}>
-    <summary><strong>{repo}</strong><span className={styles.badge}>{approved?'승인됨':'검수 대기'}</span></summary>
+    <summary><strong>{repo}</strong><span className={styles.badge}>{item.automatic?'자동 승인':approved?'승인됨':'검수 대기'}</span></summary>
     <div className={styles.reviewLayout}>
       <video controls playsInline preload="none" poster={`${base}/${item.id}/poster.webp`} src={`${base}/${item.id}/video.mp4`} aria-label={`${repo} 검수 영상`} />
       <div className={styles.reviewEvidence}><h3>문장과 근거</h3><p>영상의 자막과 고정 커밋 <code>{commit.slice(0,8)}</code>의 원문을 대조해 줘.</p>
+        {item.clearance && <p>자동 심사 당시 · {item.clearance.scope.license} · {item.clearance.scope.provider} {item.clearance.scope.model} / {item.clearance.scope.voice}<br/>
+          원본 대조 및 안전 검사 {item.clearance.ruleVersion}판 통과 · {item.clearance.quality.seconds}초 · {item.clearance.quality.scenes}장면 · 최저 음성 일치율 {Math.round(item.clearance.quality.minScore*100)}%<br/>
+          {new Date(item.clearance.checkedAt).toLocaleString('ko-KR')}</p>}
         <ol>{sentences.map((s,i)=><li key={i}><strong>{s.caption}</strong>{s.speak&&s.speak!==s.caption&&<p>내레이션: {s.speak}</p>}<blockquote>{s.quote}</blockquote><a target="_blank" rel="noreferrer" href={`https://github.com/${repo}/blob/${commit}/${s.file.split('/').map(encodeURIComponent).join('/')}#L${s.lines[0]}-L${s.lines[1]}`}>{s.file}:{s.lines.join('–')}</a></li>)}</ol>
         {[...warnings,...doubts].map((w,i)=><p key={i}>확인 필요: {w}</p>)}
         {!approved && <label className={styles.reviewRights}><input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)}/>영상·근거·음성의 공개 권리를 확인했어</label>}

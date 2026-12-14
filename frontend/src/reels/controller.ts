@@ -1,9 +1,13 @@
 import type { Cue } from './gate';
+import { watchClock } from './preferences';
 
 // design/reel-field-test/source/feed.js의 제스처·재생 로직을 그대로 옮긴 것. 포인터·휠·탭 보정은 실기기에서 검증된 동작이라
 // React 상태로 다시 짜지 않고 렌더된 DOM에 붙인다. 반환값을 호출하면 모든 리스너를 뗀다.
 // start: 처음 보여줄 편 번호. onShow: 보이는 편이 바뀔 때마다(처음 포함) 그 번호로 부른다. onExit: 돌아가기 버튼.
-export function attachReelController(root: HTMLElement, cues: Cue[][], { start = 0, onShow, onExit }: { start?: number; onShow?: (index: number) => void; onExit?: () => void } = {}): () => void {
+export function attachReelController(root: HTMLElement, cues: Cue[][], { start = 0, onShow, onExit, onWatch, flush }: {
+  start?: number; onShow?: (index: number) => void; onExit?: () => void;
+  onWatch?: (index:number, seconds:number) => void; flush?: () => void;
+} = {}): () => void {
   const off = new AbortController();
   const on = { signal: off.signal };
   const deck = root.querySelector<HTMLElement>('#deck')!;
@@ -99,8 +103,16 @@ export function attachReelController(root: HTMLElement, cues: Cue[][], { start =
       announce(e.name === 'NotAllowedError' ? '재생 버튼을 눌러 시작하세요.' : '영상을 재생하지 못했어요. 재생 버튼으로 다시 시도하세요.');
     });
   }
-  for (const v of videos) {
-    v.addEventListener('timeupdate', () => sync(v), on);
+  for (const [index,v] of videos.entries()) {
+    const tick = watchClock();
+    v.addEventListener('timeupdate', () => {
+      sync(v);
+      const delta = tick(focusedVideo(v) && !v.paused && !v.seeking && !v.error, v.currentTime, performance.now());
+      if (delta) onWatch?.(index,delta);
+    }, on);
+    for (const event of ['pause','seeking','waiting','emptied']) {
+      v.addEventListener(event, () => { tick(false,0,0); flush?.(); }, on);
+    }
     v.addEventListener('loadedmetadata', () => sync(v), on);
     for (const e of ['play', 'pause', 'error']) v.addEventListener(e, () => showControls(v), on);
   }
@@ -325,6 +337,12 @@ export function attachReelController(root: HTMLElement, cues: Cue[][], { start =
     if (handledTap && e.cancelable && e.timeStamp - handledTap.at < 100 && e.target instanceof Node && handledTap.control.contains(e.target)) e.preventDefault();
   }, { capture: true, passive: false, signal: off.signal });
   document.addEventListener('click', (e) => {
+    if (blockClick && e.detail && e.target instanceof Element && deck.contains(e.target) && e.target.closest('.personal,.interests')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      blockClick = false;
+      return;
+    }
     if (handledTap && e.detail && e.timeStamp - handledTap.at < 600 && e.target instanceof Node && handledTap.control.contains(e.target)) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -413,7 +431,7 @@ export function attachReelController(root: HTMLElement, cues: Cue[][], { start =
       direct(neighbor('x', 1), 'x', key === 'ArrowRight' ? -1 : 1);
     } else if (key === 'Escape' && !isWatch(active)) {
       direct(scene(idx(active), 'watch'), 'x', 1);
-    } else if (key === ' ' && !target?.closest('button,a')) {
+    } else if (key === ' ' && !target?.closest('button,a,summary')) {
       e.preventDefault();
       togglePlay();
     } else if ((key === 'm' || key === 'M') && isWatch(active) && active.querySelector('.sound')) {
@@ -421,7 +439,7 @@ export function attachReelController(root: HTMLElement, cues: Cue[][], { start =
       announce(sound ? '소리를 켰어요.' : '소리를 껐어요.');
     }
   }, on);
-  const pauseAll = () => videos.forEach((v) => v.pause());
+  const pauseAll = () => { videos.forEach((v) => v.pause()); flush?.(); };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pauseAll();
     else if (isWatch(active)) play(movie(active));

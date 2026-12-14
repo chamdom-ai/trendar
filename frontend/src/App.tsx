@@ -18,6 +18,7 @@ import { canSeeReels } from './reels/access';
 
 // 화면 코드·영상은 별도 청크라 /reels를 열 때만 내려받는다.
 const ReelsPage = lazy(() => import('./reels/ReelsPage'));
+const ProjectsPage = lazy(() => import('./pages/ProjectsPage'));
 
 export default function App() {
   const { status, me } = useAuth();
@@ -43,6 +44,16 @@ export default function App() {
     );
   }
 
+  if ((pathname === '/projects' || pathname === '/projects/') && (import.meta.env.DEV || me?.isAdmin === true)) {
+    return <div className="app-shell">
+      {me && <TopNav />}
+      <main className="container">
+        <Suspense fallback={<LoadingState label="프로젝트를 불러오는 중…" />}>
+          <ProjectsPage key={me ? `${me.user.id}:${me.isAdmin}` : 'guest'} />
+        </Suspense>
+      </main>
+    </div>;
+  }
   if (status === 'anon') {
     return (
       <div className="app-shell">

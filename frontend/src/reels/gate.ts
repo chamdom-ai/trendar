@@ -21,7 +21,7 @@ export interface ReelRecord {
   id: string;
   position: number;
   status: 'approved' | 'held';
-  repo: { id: number; owner: string; name: string };
+  repo: { id: number; owner: string; name: string; language?: string };
   review: {
     reviewedAt: string;
     commit: string;

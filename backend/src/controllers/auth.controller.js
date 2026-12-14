@@ -127,6 +127,7 @@ export function createAuthController(deps) {
       ok: true,
       data: {
         user: {
+          id: req.user.id,
           login: req.user.login,
           name: req.user.name,
           avatarUrl: req.user.avatar_url,

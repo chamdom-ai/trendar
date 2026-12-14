@@ -1,0 +1,30 @@
+.root { max-width: 1060px; margin: auto; word-break: keep-all; overflow-wrap: anywhere; }
+.root header { padding-bottom: 10px; }
+.root h1 { margin: 8px 0; font-size: clamp(26px,4vw,36px); letter-spacing: -.045em; }
+.root h2 { font-size: 18px; letter-spacing: -.03em; margin-bottom: 14px; }
+.root h3 { font: 600 16px/1.5 var(--mono); min-width: 0; }
+.root p { line-height: 1.7; }
+.root article { border-top: 1px solid var(--line); padding-block: 12px; }
+.root article:last-child { padding-bottom: 0; }
+.root article > p { margin-top: 6px; }
+.root article a, .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
+.root article a:hover, .back:hover { text-decoration: underline; }
+.source { font-family: var(--mono); font-size: 13px; }
+.layout { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(330px,1fr); gap: var(--gap); align-items: start; }
+.layout > div { min-width: 0; }
+.root :global(.btn), .root input, .root textarea { min-height: 44px; font: 600 14px/1.5 var(--sans); justify-content: center; }
+.root input, .root textarea { font-size: 16px; font-weight: 400; }
+.root input::placeholder { color: var(--muted); font-size: 14px; }
+.root :is(a, button, input, textarea):focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.root [role=alert] { color: var(--down); }
+.root [role=alert] button { display: flex; margin-top: 10px; }
+.root [role=status] { color: var(--accent); }
+.root section > p + a { margin-top: 18px; }
+@media(max-width:780px) {
+  .layout { grid-template-columns: minmax(0,1fr); }
+  .root header { padding-bottom: 2px; }
+}

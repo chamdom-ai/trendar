@@ -179,7 +179,7 @@ test('me: 기존 user·tokenInvalid·plan과 additive isAdmin boolean으로 응�
   assert.deepEqual(res.body, {
     ok: true,
     data: {
-      user: { login: 'octocat', name: 'Octo', avatarUrl: 'http://a/x.png' },
+      user: { id: 7, login: 'octocat', name: 'Octo', avatarUrl: 'http://a/x.png' },
       tokenInvalid: true,
       plan: 'pro',
       isAdmin: false,

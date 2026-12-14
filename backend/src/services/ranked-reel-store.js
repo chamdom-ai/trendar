@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cleared } from './reel-clearance.js';
 
 export const REEL_RANK_LIMIT = 50;
 const LEGACY_RANK_LIMIT = 8;
@@ -19,7 +20,8 @@ export class RankedReelStore {
       CREATE TABLE IF NOT EXISTS observed_push (id INTEGER PRIMARY KEY, pushed INTEGER);
       CREATE TABLE IF NOT EXISTS draft (id INTEGER PRIMARY KEY, digest TEXT NOT NULL, head TEXT NOT NULL, record TEXT NOT NULL, report TEXT NOT NULL,
         video BLOB NOT NULL, poster BLOB NOT NULL, decision TEXT NOT NULL DEFAULT 'pending' CHECK(decision IN ('pending','approved','rejected')),
-        hidden INTEGER NOT NULL DEFAULT 0, absent INTEGER, rights INTEGER NOT NULL DEFAULT 0);`);
+        hidden INTEGER NOT NULL DEFAULT 0, absent INTEGER, rights INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS reel_clearance (id INTEGER PRIMARY KEY REFERENCES draft(id), digest TEXT NOT NULL, evidence TEXT NOT NULL);`);
   }
   close() { this.db.close(); }
   transaction(fn) {
@@ -72,18 +74,36 @@ export class RankedReelStore {
     const baselineIds = current.filter(r => !r.entered).map(r => r.id);
     return { at: new Date(prev.at).toISOString(), rows, baselineIds, known: this.db.prepare('SELECT id FROM draft').all().map(r => r.id), recheck: this.db.prepare("SELECT id,head AS 'commit',digest FROM draft WHERE decision='approved' AND rights=1 AND hidden=1 AND absent IS NULL").all() };
   }
-  submit({ id, name, digest, head, record, report, video, poster }) {
+  hasDraft(id) { return Boolean(this.db.prepare('SELECT 1 FROM draft WHERE id=?').get(id)); }
+  submit({ id, name, digest, head, record, report, video, poster }, evidence = null) {
     return this.transaction(() => {
       const old = this.db.prepare('SELECT digest FROM draft WHERE id=?').get(id);
       if (old?.digest === digest) return false;
       if (old) throw fault(409, '기존 검수본과 다릅니다.');
       if (!JSON.parse(this.latest()?.rows ?? '[]').some(r => r.entered && r.id === id && r.fullName.toLowerCase() === name.toLowerCase())) throw fault(409, '현재 신규 진입 후보가 아닙니다.');
       this.db.prepare('INSERT INTO draft(id,digest,head,record,report,video,poster) VALUES(?,?,?,?,?,?,?)').run(id,digest,head,record,report,video,poster);
+      if (evidence && evidence.pushed === this.observedPush(id) && cleared(evidence.scope)) {
+        this.db.prepare('INSERT INTO reel_clearance VALUES(?,?,?)').run(id,digest,JSON.stringify(evidence));
+      }
       return true;
     });
   }
+  publicationRows(columns, where) {
+    return this.db.prepare(`SELECT d.id,d.decision,d.rights,c.evidence,p.pushed ${columns}
+      FROM draft d LEFT JOIN reel_clearance c ON c.id=d.id AND c.digest=d.digest
+      LEFT JOIN observed_push p ON p.id=d.id WHERE d.decision!='rejected' ${where} ORDER BY d.id DESC`);
+  }
+  automatic(row) {
+    if (!row?.evidence || row.decision !== 'pending') return false;
+    const evidence = JSON.parse(row.evidence);
+    return evidence.pushed === row.pushed && cleared(evidence.scope);
+  }
   reviews() {
-    return this.db.prepare("SELECT id,digest,record,report,decision FROM draft WHERE decision!='rejected' ORDER BY id DESC").all().map(r => ({...r,record:JSON.parse(r.record),report:JSON.parse(r.report)}));
+    return this.publicationRows(',d.digest,d.record,d.report','').all().map(r => ({
+      id:r.id, digest:r.digest, record:JSON.parse(r.record), report:JSON.parse(r.report),
+      decision:this.automatic(r) ? 'approved' : r.decision,
+      ...(r.evidence && {clearance:JSON.parse(r.evidence), automatic:this.automatic(r)}),
+    }));
   }
   decide(id, digest, decision, rightsConfirmed) {
     if (!['approve','reject'].includes(decision) || decision === 'approve' && rightsConfirmed !== true) throw fault(400,'결정 및 이용 권리를 확인하세요.');
@@ -98,15 +118,22 @@ export class RankedReelStore {
     if (eligible !== true || safe !== true) return false;
     return Boolean(this.db.prepare("UPDATE draft SET hidden=0 WHERE id=? AND head=? AND digest=? AND absent IS NULL AND decision='approved' AND rights=1 AND hidden=1").run(id,commit,digest).changes);
   }
+  publishedIds() {
+    return this.db.prepare(`SELECT id FROM draft WHERE hidden=0 AND
+      ((decision='approved' AND rights=1) OR (decision='pending' AND id IN (SELECT id FROM reel_clearance)))`).all().map(r=>r.id);
+  }
   feedRows() {
-    return this.db.prepare("SELECT id, record FROM draft WHERE decision='approved' AND rights=1 AND hidden=0 ORDER BY id DESC").all().map(r => ({id:r.id,record:{...JSON.parse(r.record),status:'approved'}}));
+    return this.publicationRows(',d.record',"AND d.hidden=0 AND (d.decision='approved' OR c.id IS NOT NULL)").all()
+      .filter(r => (r.decision==='approved' && r.rights===1) || this.automatic(r))
+      .map(r => ({id:r.id,record:{...JSON.parse(r.record),status:'approved'}}));
   }
   media(id, name, review, range) {
     const col = {'video.mp4':'video','poster.webp':'poster'}[name];
     if (!['video','poster'].includes(col)) return null;
-    const where = `id=?${review ? '' : " AND decision='approved' AND rights=1 AND hidden=0"}`;
-    const row = this.db.prepare(`SELECT length(${col}) AS n FROM draft WHERE ${where}`).get(id);
-    if (!row) return null;
+    const row = review
+      ? this.db.prepare(`SELECT length(${col}) AS n FROM draft WHERE id=?`).get(id)
+      : this.publicationRows(`,length(d.${col}) AS n`,'AND d.id=? AND d.hidden=0').get(id);
+    if (!row || (!review && !(row.decision==='approved' && row.rights===1) && !this.automatic(row))) return null;
     const total = row.n;
     let start=0,end=total-1;
     if (range) {
@@ -116,7 +143,7 @@ export class RankedReelStore {
       else start=Math.max(0,total-Number(m[2]));
       if (!Number.isSafeInteger(start) || start>end || start>=total) return {total,invalid:true};
     }
-    const bytes=this.db.prepare(`SELECT substr(${col},?,?) AS bytes FROM draft WHERE ${where}`).get(start+1,end-start+1,id)?.bytes;
+    const bytes=this.db.prepare(`SELECT substr(${col},?,?) AS bytes FROM draft WHERE id=?`).get(start+1,end-start+1,id)?.bytes;
     return bytes ? {total,start,end,bytes:Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength)} : null;
   }
 }

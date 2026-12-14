@@ -152,6 +152,7 @@ export interface DeletedResult {
 
 /** GET /api/auth/me 응답의 user */
 export interface AuthUser {
+  id?: number;
   login: string;
   name: string | null;
   avatarUrl: string | null;

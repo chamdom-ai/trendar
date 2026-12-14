@@ -53,6 +53,15 @@
 .reels-root .info{background:#f7f8fa;color:var(--ink);--info-head:calc(56px + env(safe-area-inset-top));--info-foot:calc(74px + env(safe-area-inset-bottom))}
 .reels-root .info-head{height:var(--info-head);padding:calc(3px + env(safe-area-inset-top)) 21px 3px 11px;border-bottom:1px solid var(--line);background:#f7f8fa}
 .reels-root .info-head>span{font-size:12px;color:var(--muted);font-weight:640}
+.reels-root .personal{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:12px}
+.reels-root .personal button,.reels-root .personal a,.reels-root .interests summary,.reels-root .reset{font-size:14px;font-weight:650;line-height:44px;min-height:44px;cursor:pointer}
+.reels-root .personal button{padding:0 14px;border:1px solid #b9c3ca;border-radius:24px;overflow-wrap:anywhere}
+.reels-root .personal button[aria-pressed=true]{color:white;background:#225241;border-color:#225241}
+.reels-root .personal a{margin-left:auto;text-decoration:none;color:#245f50}
+.reels-root .interests{color:var(--muted);font-size:14px}
+.reels-root .interests p{margin:0;line-height:1.6}
+.reels-root .reset{text-decoration:underline;text-underline-offset:4px}
+.reels-root .personal-feedback:not(:empty){pointer-events:none;position:absolute;inset:auto 18px calc(80px + env(safe-area-inset-bottom));z-index:5;padding:12px 16px;border-radius:12px;color:white;background:#192327;font-size:14px;text-align:center}
 .reels-root .back{padding:0 8px}
 .reels-root .info-scroll{position:absolute;inset:var(--info-head) 0 var(--info-foot);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
 .reels-root .brief{margin:auto;padding:clamp(18px,4.7vh,44px) 24px 10px;max-width:470px}

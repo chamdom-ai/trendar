@@ -5,6 +5,7 @@ import {requireAuth} from '../middleware/requireAuth.js';
 import {requireAdmin} from '../middleware/requireAdmin.js';
 import { RULE_VERSION } from '../services/readme-scan.js';
 import {configuredRankedReels} from '../services/ranked-reel-store.js';
+import {assessDraft} from '../services/reel-clearance.js';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const bad = () => Object.assign(new Error('초안 형식이나 근거가 일치하지 않습니다.'), {status:400});
@@ -50,7 +51,7 @@ async function currentSourceMatches({id, fullName}, commit) {
   } catch { return false; }
 }
 const base='/api/reel-queue';
-export function rankedReelRouter({store=configuredRankedReels,workerToken=()=>process.env.REEL_WORKER_TOKEN,publicEnabled=()=>process.env.REEL_QUEUE_PUBLIC==='true',authenticate=requireAuth,authorize=requireAdmin,checkSafety=safeIds,verifySource=currentSourceMatches}={}) {
+export function rankedReelRouter({store=configuredRankedReels,workerToken=()=>process.env.REEL_WORKER_TOKEN,publicEnabled=()=>process.env.REEL_QUEUE_PUBLIC==='true',authenticate=requireAuth,authorize=requireAdmin,checkSafety=safeIds,verifySource=currentSourceMatches,assess=assessDraft}={}) {
   const router=Router();
   router.use((req,res,next)=>{res.set('Cache-Control','private, no-store'); next();});
   router.use('/worker',(req,res,next)=>{
@@ -68,7 +69,10 @@ export function rankedReelRouter({store=configuredRankedReels,workerToken=()=>pr
   router.post('/worker/drafts',express.json({limit:'16mb',inflate:false}),handler(async(req,res)=>{
     const draft=unpack(req.body);
     if(!(await checkSafety([draft.id])).has(draft.id)) return res.sendStatus(409);
-    res.status(store().submit(draft)?201:200).json({digest:draft.digest});
+    const queue=store();
+    const evidence=queue.hasDraft(draft.id) ? null : await assess(draft,queue.observedPush(draft.id));
+    if(evidence && !(await checkSafety([draft.id])).has(draft.id)) return res.sendStatus(409);
+    res.status(queue.submit(draft,evidence)?201:200).json({digest:draft.digest});
   }));
   router.post('/worker/recheck',express.json({limit:'2kb'}),handler(async(req,res)=>{
     const r=req.body;
@@ -86,8 +90,10 @@ export function rankedReelRouter({store=configuredRankedReels,workerToken=()=>pr
     store().decide(id,digest,decision,rightsConfirmed);res.json({ok:true});
   }));
   router.get('/feed',handler(async(req,res)=>{
-    const items=publicEnabled()?store()?.feedRows()??[]:[], allowed=await checkSafety(items.map(r=>r.id));
-    res.json({items:items.filter(r=>allowed.has(r.id)).map(({id,record})=>({folder:record.id,record,video:`${base}/media/${id}/video.mp4`,poster:`${base}/media/${id}/poster.webp`}))});
+    const queue=publicEnabled() ? store() : null;
+    if(!queue) return res.json({items:[]});
+    const allowed=await checkSafety(queue.publishedIds());
+    res.json({items:queue.feedRows().filter(r=>allowed.has(r.id)).map(({id,record})=>({folder:record.id,record,video:`${base}/media/${id}/video.mp4`,poster:`${base}/media/${id}/poster.webp`}))});
   }));
   function serve(review) {return handler(async(req,res)=>{
     const id=idOf(req.params.id), {file}=req.params;

@@ -794,9 +794,16 @@ def verify_draft(draft: dict[str, Any], work: Path, source: dict[str, Any], reel
     return errors, warnings, fonts
 
 
+def draft_brief(source: dict[str, Any]) -> str:
+    brief = (HERE / 'reel_brief.md').read_text('utf8').replace('{REPO}', source['fullName']).replace('{COMMIT}', source['commit'])
+    if os.environ.get('REEL_COMMUNITY_DRAFT') == '1':
+        brief += '\n' + (HERE / 'reel_community_brief.md').read_text('utf8')
+    return brief
+
+
 def stage_draft(work: Path, args: argparse.Namespace) -> None:
     source = load(work / 'source.json')
-    brief = (HERE / 'reel_brief.md').read_text('utf8').replace('{REPO}', source['fullName']).replace('{COMMIT}', source['commit'])
+    brief = draft_brief(source)
     feedback = ''
     attempts = 1 if getattr(args, 'single_attempt', False) else 2
     for attempt in range(1, attempts + 1):
@@ -807,6 +814,7 @@ def stage_draft(work: Path, args: argparse.Namespace) -> None:
         save(work / f'check-{attempt}.json', {'errors': errors, 'warnings': warnings})
         if not errors:
             save(work / 'draft.json', {'draft': draft, 'warnings': warnings, 'attempt': attempt, 'model': args.model,
+                                       **({'community': True} if os.environ.get('REEL_COMMUNITY_DRAFT') == '1' else {}),
                                        'fonts': {k: str(v) for k, v in (fonts or DEFAULT_FONTS).items()}})
             say(f'  초안 통과(경고 {len(warnings)}건)')
             return
@@ -980,6 +988,23 @@ v.ontimeupdate=()=>{{const q=cues.find(x=>v.currentTime>=x[0]&&v.currentTime<x[1
 '''
 
 
+def community_evidence(packed: dict[str, Any], source: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
+    if os.environ.get('REEL_COMMUNITY_DRAFT') != '1' or packed.get('community') is not True:
+        return {}
+    language = source['meta'].get('language')
+    if language:
+        record['repo']['language'] = language
+    return {'scenes': [{'sentences': scene['sentences'],
+                        'visual': any(layer['type'] == 'clip' for layer in scene['layers'])}
+                       for scene in packed['draft']['scenes']]}
+
+
+def speech_evidence(measurement: dict[str, Any], community: bool) -> dict[str, Any]:
+    if community:
+        return {'score': measurement['score'], 'heard': measurement['heard']}
+    return {'score': round(measurement['score'], 2)}
+
+
 def stage_assemble(work: Path, args: argparse.Namespace) -> None:
     source = load(work / 'source.json')
     packed = load(work / 'draft.json')
@@ -1005,6 +1030,7 @@ def stage_assemble(work: Path, args: argparse.Namespace) -> None:
     if ([s.get('codec_name') for s in streams] != ['h264', 'aac'] or (streams[0].get('width'), streams[0].get('height')) != (1080, 2160)
             or abs(seconds - dub['total']) > 0.05):
         raise Stop(f'영상이 규격(1080×2160 h264 + aac, {dub["total"]:g}초)과 달라요: {streams}, {seconds}초. --from render로 다시 만드세요.')
+    evidence = community_evidence(packed, source, record)
     reasons = gate_reasons(record)
     warnings = checked + [f'문장 {h["sentence"]} 받아쓰기 일치도 {h["score"]:.2f} — "{h["heard"]}"' for h in dub['heard'] if h['score'] < HEARD_OK]
     save(out / 'reel.json', record)
@@ -1013,8 +1039,9 @@ def stage_assemble(work: Path, args: argparse.Namespace) -> None:
         'video': {'seconds': seconds_of(out / 'video.mp4'), 'streams': streams},
         'gate': '통과(approved 가정)' if not reasons else '제외 사유: ' + '; '.join(reasons),
         'warnings': warnings, 'doubts': draft.get('doubts') or [],
+        **evidence,
         'sentences': [{'n': i + 1, 'caption': s['caption'], 'speak': s['speak'], 'file': s['file'], 'lines': s['lines'], 'quote': s['quote'],
-                       'score': round(dub['heard'][i]['score'], 2)} for i, s in enumerate(draft['sentences'])],
+                       **speech_evidence(dub['heard'][i], bool(evidence))} for i, s in enumerate(draft['sentences'])],
         # install은 여기 적힌 것과 같은 파일만 피드에 넣는다.
         'files': {name: sha256(out / name) for name in INSTALLED},
     }

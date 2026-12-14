@@ -206,6 +206,26 @@ class Record(unittest.TestCase):
         self.dub = {'total': 16.0, 'cues': [[round(a, 2), round(b, 2), s['caption']] for (a, b), s in zip(times, draft['sentences'])]}
         self.record = rm.build_record(draft, self.source, self.security, self.dub, {'label': '합성 목소리'}, 'demo', 80, 'test-model', '2026-12-08')
 
+    def test_community_keeps_unrounded_score_and_transcript(self) -> None:
+        sample = {'score': 26 / 29, 'heard': '확인할 문장'}
+        self.assertEqual(rm.speech_evidence(sample, False), {'score': .9})
+        self.assertLess(rm.speech_evidence(sample, True)['score'], .9)
+        self.assertEqual(rm.speech_evidence(sample, True)['heard'], sample['heard'])
+
+    def test_community_requires_opt_in_at_drafting_and_assembly(self) -> None:
+        packed = {'draft': good_draft(), 'community': True}
+        self.source['meta'] = {'language': 'Rust'}
+        with mock.patch.dict(rm.os.environ, {'REEL_COMMUNITY_DRAFT': '0'}):
+            base = rm.draft_brief(self.source)
+            self.assertEqual(rm.community_evidence(packed, self.source, self.record), {})
+            self.assertNotIn('language', self.record['repo'])
+        with mock.patch.dict(rm.os.environ, {'REEL_COMMUNITY_DRAFT': '1'}):
+            self.assertNotEqual(rm.draft_brief(self.source), base)
+            self.assertEqual(rm.community_evidence({'draft': good_draft()}, self.source, self.record), {})
+            evidence = rm.community_evidence(packed, self.source, self.record)
+            self.assertEqual(evidence['scenes'][1], {'sentences': [2, 3], 'visual': False})
+            self.assertEqual(self.record['repo']['language'], 'Rust')
+
     def test_record_is_held_and_links_point_at_the_pinned_commit(self) -> None:
         self.assertEqual(self.record['status'], 'held')
         self.assertEqual(self.record['card']['proofUrl'], f'https://github.com/acme/demo/blob/{"a" * 40}/README.md#L8-L8')

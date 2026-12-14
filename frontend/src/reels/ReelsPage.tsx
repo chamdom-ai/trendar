@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import { confirmGuest, preferences, type Profile } from './preferences';
 import { feed } from './content';
 import { rankedFirst } from './catalog-core';
 import { refreshRankedFeed, useRankedFeed } from './ranked-feed';
@@ -46,7 +48,10 @@ function Row({ row }: { row: ArtifactRow }) {
   );
 }
 
-function Scene({ reel, index, total, start, exitLabel }: { reel: Reel; index: number; total: number; start: number; exitLabel: string }) {
+function Scene({ reel, index, total, start, exitLabel, profile, update }: {
+  reel: Reel; index: number; total: number; start: number; exitLabel: string;
+  profile: Profile; update: (ok:boolean,message:string)=>void;
+}) {
   const { card, repo } = reel;
   const theme = {
     '--signal': reel.theme.signal,
@@ -114,6 +119,24 @@ function Scene({ reel, index, total, start, exitLabel }: { reel: Reel; index: nu
             <h2>{card.name}</h2>
             <p className="owner">{repo.owner} / {repo.name}</p>
             <p className="summary">{card.use}</p>
+            <div className="personal">
+              <button data-action="save" aria-pressed={profile.saved(repo.id)} disabled={!profile.available()}
+                onClick={() => update(profile.save(reel),profile.saved(repo.id)?'이 편을 저장했어요.':'저장을 해제했어요.')}>
+                {profile.saved(repo.id)?'저장됨':'이 편 저장'}</button>
+              <a href="/projects">프로젝트 소개 보기 →</a>
+            </div>
+            <details className="interests">
+              <summary>추천 설정</summary>
+              <p>이 기기에서 본 시간과 저장한 편, 관심 언어를 다음 방문부터 반영해요.</p>
+              <div className="personal">
+                {[...new Set([repo.language,'Python','TypeScript','JavaScript','Rust','Go','Swift'])].map(lang => typeof lang === 'string' && lang && lang.length <= 80 &&
+                  <button key={lang} data-action="language" disabled={!profile.available()} aria-pressed={profile.interested(lang)}
+                    onClick={()=>update(profile.language(lang),'관심 언어를 변경했어요.')}>{lang}</button>)}
+              </div>
+              <button className="reset" data-action="reset" disabled={!profile.available()}
+                onClick={()=>update(profile.reset(),'이 기기의 저장과 추천 기록을 지웠어요.')}>저장·추천 기록 초기화</button>
+            </details>
+            {!profile.available() && <p className="annotation">이 기기에 저장할 수 없어 기본 순서로 보여 드려요.</p>}
             <div className="divider" />
             <p className="subheading">{card.proofTitle}</p>
             <div className="artifact">
@@ -158,8 +181,20 @@ function startIndex(reels: Reel[], pathname: string) {
 }
 
 export default function ReelsPage() {
+  const {status,me} = useAuth();
+  const [guest,setGuest] = useState<boolean>();
+  useEffect(()=>{
+    if (status !== 'anon') { setGuest(undefined); return; }
+    const ac = new AbortController();
+    void confirmGuest(AbortSignal.any([ac.signal,AbortSignal.timeout(3000)])).then(isGuest=>{
+      if (!ac.signal.aborted) setGuest(isGuest);
+    });
+    return ()=>ac.abort();
+  },[status]);
+  const account = status === 'anon' && guest ? 'guest' : me?.user.id;
+  const profile = useMemo(()=>preferences(account),[account]);
   const ranked = useRankedFeed();
-  const reels = useMemo(() => rankedFirst(feed.shown, ranked.reels), [ranked.reels]);
+  const reels = useMemo(() => profile.order(rankedFirst(feed.shown, ranked.reels)), [ranked.reels,profile]);
   const location = useLocation();
   const path = location.pathname;
   const bundledLink = feed.shown.some(r => path === `/reels/${r.id}` || path === `/reels/${r.id}/`);
@@ -171,13 +206,20 @@ export default function ReelsPage() {
     return () => { active = false; };
   }, [path, bundledLink]);
   // 목록을 받기 전 기존 첫 편의 URL을 고정하면 급상승 편이 도착해도 그 편에 머문다.
-  if (!bundledLink && resolved !== path) {
+  if (status === 'loading' || (status === 'anon' && guest === undefined) || (!bundledLink && resolved !== path)) {
     return <div className="reels-root" lang="ko"><p className="empty" role="status">릴스를 불러오는 중…</p></div>;
   }
-  return <ReelDeck reels={reels} />;
+  return <ReelDeck key={String(account)} reels={reels} profile={profile} />;
 }
 
-function ReelDeck({ reels }: { reels: Reel[] }) {
+function ReelDeck({ reels, profile }: { reels: Reel[]; profile:Profile }) {
+  const [feedback,setFeedback] = useState({text:''});
+  const update = (ok:boolean,message:string) => setFeedback({text:ok ? message : '이 기기에 저장하지 못했어요.'});
+  useEffect(()=>{
+    if (!feedback.text) return;
+    const timer = window.setTimeout(()=>setFeedback({text:''}),2400);
+    return ()=>window.clearTimeout(timer);
+  },[feedback]);
   const root = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -197,13 +239,14 @@ function ReelDeck({ reels }: { reels: Reel[] }) {
       if (window.location.pathname !== url) window.history.replaceState(window.history.state, '', url + window.location.search);
     };
     const detach = reels.length && root.current
-      ? attachReelController(root.current, reels.map((r) => r.cues), { start, onShow, onExit: () => exit.current() })
+      ? attachReelController(root.current, reels.map((r) => r.cues), { start, onShow, onExit: () => exit.current(),
+          onWatch:(i,seconds)=>profile.watch(reels[i],seconds), flush:()=>{ if (!profile.flush()) update(false,''); } })
       : undefined;
     return () => {
       detach?.();
       document.title = prevTitle;
     };
-  }, [reels, start]);
+  }, [reels, start, profile]);
 
   if (reels.length === 0) {
     return (
@@ -242,7 +285,8 @@ function ReelDeck({ reels }: { reels: Reel[] }) {
           </div>
         </aside>
         <main className="device" id="deck" aria-label="오픈소스 릴스" data-project={reels[start].id} data-face="watch">
-          {reels.map((reel, i) => <Scene key={reel.id} reel={reel} index={i} total={reels.length} start={start} exitLabel={exitLabel} />)}
+          {reels.map((reel, i) => <Scene key={reel.id} reel={reel} index={i} total={reels.length} start={start} exitLabel={exitLabel} profile={profile} update={update} />)}
+          <div className="personal-feedback" role="status">{feedback.text}</div>
           <div id="notice" role="status" aria-live="polite" />
         </main>
       </div>

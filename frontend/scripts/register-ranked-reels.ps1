@@ -53,7 +53,18 @@ if (-not (Test-Path -LiteralPath $workerScript -PathType Leaf)) {
     throw "작업자 스크립트를 찾지 못했습니다: $workerScript"
 }
 
-$argList = @("`"$workerScript`"", 'run')
+$python = (Get-Command $PythonExe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+$pythonWindowless = Join-Path (Split-Path $python) 'pythonw.exe'
+if ((Split-Path $python -Leaf) -notin @('python.exe', 'pythonw.exe') -or
+    -not (Test-Path -LiteralPath $pythonWindowless -PathType Leaf) -or
+    -not (Test-Path -LiteralPath (Join-Path (Split-Path $python) 'python.exe') -PathType Leaf)) {
+    throw "python.exe 및 pythonw.exe가 설치된 Python을 지정하세요."
+}
+$launcher = Join-Path (Split-Path $workerScript) 'ranked_reel_hidden.pyw'
+if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
+    throw "예약 실행기를 찾지 못했습니다: $launcher"
+}
+$argList = @("`"$launcher`"", 'run')
 if ($ApiBase) {
     $argList += @('--api-base', "`"$ApiBase`"")
 }
@@ -67,7 +78,7 @@ if ($startAt -le (Get-Date)) {
     $startAt = (Get-Date).AddMinutes(5)
 }
 
-$action = New-ScheduledTaskAction -Execute $PythonExe -Argument $arguments -WorkingDirectory $RepoRoot
+$action = New-ScheduledTaskAction -Execute $pythonWindowless -Argument $arguments -WorkingDirectory $RepoRoot
 $trigger = New-ScheduledTaskTrigger -Once -At $startAt -RepetitionInterval (New-TimeSpan -Hours $IntervalHours)
 $settings = New-ScheduledTaskSettingsSet `
     -StartWhenAvailable `

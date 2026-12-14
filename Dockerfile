@@ -18,6 +18,7 @@ RUN cargo build --release --manifest-path /app/security-engine/Cargo.toml
 # --- backend + serve built frontend ---
 FROM node:22-slim
 WORKDIR /app/backend
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 COPY backend/package*.json ./
 RUN npm install --omit=dev
 COPY backend/ ./
